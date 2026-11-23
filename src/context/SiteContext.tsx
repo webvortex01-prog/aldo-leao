@@ -13,6 +13,7 @@ import {
 } from '../types';
 import realPartnerImg from '../assets/images/aldo_leao_portrait_real_1791572566625.jpg';
 import { cleanAndFormatPhone, getCleanWhatsAppDigits } from '../utils/phoneUtils';
+import { parsePublicationDate } from '../utils/richTextUtils';
 import { OFFICIAL_PUBLICATIONS_2024_2025 } from '../data/officialPublications2024_2025';
 import { saveSiteConfigToFirebase, subscribeToSiteConfig, saveLeadToFirebase } from '../lib/firebase';
 
@@ -1107,26 +1108,9 @@ const repairCorruptedHtmlTags = (raw?: string): string => {
     .replace(/>\/(span|strong|b|em|i|u|mark|font)>/gi, '</$1>');
 };
 
-// Converte data DD/MM/YYYY ou YYYY-MM-DD em timestamp numérico para ordenação cronológica (da mais atual para a mais antiga - Itens 120 e 123)
-const parsePublicationDateTs = (dateStr?: string): number => {
-  if (!dateStr || typeof dateStr !== 'string') return 0;
-  const clean = dateStr.trim();
-  const brMatch = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (brMatch) {
-    const day = parseInt(brMatch[1], 10);
-    const month = parseInt(brMatch[2], 10) - 1;
-    const year = parseInt(brMatch[3], 10);
-    return new Date(year, month, day).getTime();
-  }
-  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (isoMatch) {
-    const year = parseInt(isoMatch[1], 10);
-    const month = parseInt(isoMatch[2], 10) - 1;
-    const day = parseInt(isoMatch[3], 10);
-    return new Date(year, month, day).getTime();
-  }
-  const parsed = Date.parse(clean);
-  return isNaN(parsed) ? 0 : parsed;
+// Converte data DD/MM/YYYY, DD/MM/YY ou YYYY-MM-DD em timestamp numérico para ordenação cronológica (da mais atual para a mais antiga - Itens 120 e 123)
+const parsePublicationDateTs = (dateStr?: string, fallbackId?: string): number => {
+  return parsePublicationDate(dateStr, fallbackId);
 };
 
 const normalizeContactConfig = (rawContact: any) => {
@@ -1350,7 +1334,7 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
 
     // Ordena todas as publicações em ordem cronológica rigorosa: da mais atual para a mais antiga pela data de publicação (Itens 120 e 123)
     next.publications = [...next.publications].sort(
-      (a, b) => parsePublicationDateTs(b.date) - parsePublicationDateTs(a.date)
+      (a, b) => parsePublicationDateTs(b.date, b.id) - parsePublicationDateTs(a.date, a.id)
     );
 
     // Garante que o cabeçalho oficial de Publicações Jurídicas contenha os 3 parágrafos e permita edição livre (Item 123)
@@ -1665,8 +1649,8 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateSiteConfig = (newConfig: Partial<SiteConfig>) => {
     setSiteConfig(prev => {
-      const merged = { ...prev, ...newConfig };
-      // Sincroniza imediatamente na nuvem Firebase Firestore
+      const merged = repairSiteConfig({ ...prev, ...newConfig });
+      // Sincroniza imediatamente na nuvem Firebase Firestore já ordenado cronologicamente e higienizado
       saveSiteConfigToFirebase(merged).catch(err => {
         console.warn('[Firebase] Não foi possível sincronizar alterações na nuvem:', err);
       });

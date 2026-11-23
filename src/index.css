@@ -600,20 +600,27 @@ strong,
 .publication-rich-content .rich-paragraph,
 [contenteditable].publication-rich-content p,
 [contenteditable].publication-rich-content > div {
-  margin-bottom: 0.85em;
-  line-height: 1.65;
+  display: block;
+  margin-top: 0 !important;
+  margin-bottom: 0.95em !important;
+  line-height: 1.68;
 }
 
+.publication-rich-content .rich-empty-line,
+.publication-rich-content p:empty,
+.publication-rich-content div:empty,
 [contenteditable].publication-rich-content > div:empty,
 [contenteditable].publication-rich-content p:empty {
-  min-height: 1.4em;
+  display: block;
+  min-height: 1.35em !important;
+  margin-bottom: 0.65em !important;
 }
 
 .publication-rich-content p:last-child,
 .publication-rich-content .rich-paragraph:last-child,
 [contenteditable].publication-rich-content > div:last-child,
 [contenteditable].publication-rich-content p:last-child {
-  margin-bottom: 0;
+  margin-bottom: 0 !important;
 }
 
 .rich-spacer {

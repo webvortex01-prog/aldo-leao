@@ -22,12 +22,13 @@ import {
   Upload,
   FolderOpen,
   RefreshCw,
-  Eye
+  Eye,
+  Calendar
 } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
 import { PracticeArea, ExcellenceSolution, DigitalBook, Publication } from '../../types';
 import { cleanAndFormatPhone, getCleanWhatsAppDigits } from '../../utils/phoneUtils';
-import { formatRichHtml } from '../../utils/richTextUtils';
+import { formatRichHtml, parsePublicationDate } from '../../utils/richTextUtils';
 import { ArticleSignature } from '../ArticleSignature';
 
 // Componente Especializado para Upload e Gerenciamento de Imagens
@@ -862,13 +863,16 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     }
   };
 
-  // Sincroniza valor externo com o editor visual sem perder o cursor enquanto digita
+  // Sincroniza valor externo com o editor visual sem perder o cursor enquanto digita (no desktop ou no celular)
   useEffect(() => {
     if (showRawHtml) return;
     const el = editorRef.current;
     if (!el) return;
     if (isInternalChange.current) {
       isInternalChange.current = false;
+      return;
+    }
+    if (document.activeElement === el && el.innerHTML.trim() !== '') {
       return;
     }
     const formatted = formatRichHtml(value || '');
@@ -922,9 +926,20 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const selectedText = hasSelection ? sel!.toString() : '';
 
     if (action === 'paragraph') {
-      document.execCommand('insertParagraph', false);
+      const beforeHtml = el.innerHTML;
+      try {
+        document.execCommand('defaultParagraphSeparator', false, 'p');
+      } catch {}
+      const ok = document.execCommand('insertParagraph', false);
+      if (!ok || el.innerHTML === beforeHtml) {
+        document.execCommand('insertHTML', false, '<p class="rich-paragraph"><br /></p>');
+      }
     } else if (action === 'lineBreak') {
-      document.execCommand('insertLineBreak', false);
+      const beforeHtml = el.innerHTML;
+      const ok = document.execCommand('insertLineBreak', false);
+      if (!ok || el.innerHTML === beforeHtml) {
+        document.execCommand('insertHTML', false, '<br />');
+      }
     } else if (action === 'exec') {
       try {
         document.execCommand('styleWithCSS', false, 'false');
@@ -1200,18 +1215,27 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
               } catch { }
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === 'Enter' && !(e.nativeEvent as any)?.isComposing) {
                 if (e.shiftKey) {
                   e.preventDefault();
-                  document.execCommand('insertLineBreak');
+                  const beforeHtml = editorRef.current?.innerHTML || '';
+                  const ok = document.execCommand('insertLineBreak');
+                  if (!ok || (editorRef.current && editorRef.current.innerHTML === beforeHtml)) {
+                    document.execCommand('insertHTML', false, '<br />');
+                  }
                   emitChangeFromVisual();
                 } else {
-                  e.preventDefault();
-                  document.execCommand('insertParagraph');
-                  emitChangeFromVisual();
+                  try {
+                    document.execCommand('defaultParagraphSeparator', false, 'p');
+                  } catch { }
+                  setTimeout(() => {
+                    saveSelection();
+                    emitChangeFromVisual();
+                  }, 0);
                 }
               }
             }}
+            onTouchEnd={saveSelection}
             onPaste={(e) => {
               e.preventDefault();
               const text = e.clipboardData.getData('text/plain');
@@ -7268,7 +7292,24 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sorted = [...(formData.publications || [])].sort(
+                        (a, b) => parsePublicationDate(b.date, b.id) - parsePublicationDate(a.date, a.id)
+                      );
+                      const nextData = { ...formData, publications: sorted };
+                      setFormData(nextData);
+                      updateSiteConfig(nextData);
+                      showNotification('Publicações ordenadas cronologicamente (da mais atual para a mais antiga)!');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#08152B] border border-[#D4AF37]/60 text-[#F6E27A] text-xs font-bold uppercase tracking-wider hover:bg-[#D4AF37] hover:text-black transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    title="Ordenar todas as publicações pela data (da mais atual para a mais antiga)"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Ordenar por Data</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleAddPublication('artigo')}

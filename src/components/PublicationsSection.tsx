@@ -3,7 +3,7 @@ import { Search, Calendar, Clock, ArrowRight, X, ChevronRight, ChevronLeft, Book
 import { Publication } from '../types';
 import { useSite } from '../context/SiteContext';
 import { ArticleSignature } from './ArticleSignature';
-import { RichTextRenderer, formatRichHtml } from '../utils/richTextUtils';
+import { RichTextRenderer, formatRichHtml, parsePublicationDate } from '../utils/richTextUtils';
 import { OFFICIAL_PUBLICATIONS_2024_2025 } from '../data/officialPublications2024_2025';
 
 export const PublicationsSection: React.FC = () => {
@@ -21,28 +21,6 @@ export const PublicationsSection: React.FC = () => {
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
-
-  // Converte data DD/MM/YYYY ou YYYY-MM-DD em timestamp para ordenar da publicação mais atual para a mais antiga (Itens 120 e 123)
-  const parsePublicationDate = (dateStr?: string): number => {
-    if (!dateStr || typeof dateStr !== 'string') return 0;
-    const clean = dateStr.trim();
-    const brMatch = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (brMatch) {
-      const day = parseInt(brMatch[1], 10);
-      const month = parseInt(brMatch[2], 10) - 1;
-      const year = parseInt(brMatch[3], 10);
-      return new Date(year, month, day).getTime();
-    }
-    const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-    if (isoMatch) {
-      const year = parseInt(isoMatch[1], 10);
-      const month = parseInt(isoMatch[2], 10) - 1;
-      const day = parseInt(isoMatch[3], 10);
-      return new Date(year, month, day).getTime();
-    }
-    const parsed = Date.parse(clean);
-    return isNaN(parsed) ? 0 : parsed;
-  };
 
   const artigosCount = useMemo(() => publications.filter((p) => p.type === 'artigo').length, [publications]);
   const noticiasCount = useMemo(() => publications.filter((p) => p.type === 'noticia').length, [publications]);
@@ -82,7 +60,7 @@ export const PublicationsSection: React.FC = () => {
 
         return matchesSearch && matchesType && matchesArea;
       })
-      .sort((a, b) => parsePublicationDate(b.date) - parsePublicationDate(a.date));
+      .sort((a, b) => parsePublicationDate(b.date, b.id) - parsePublicationDate(a.date, a.id));
   }, [publications, searchTerm, typeFilter, areaFilter]);
 
   const availableAreas = useMemo(() => {
@@ -285,7 +263,7 @@ export const PublicationsSection: React.FC = () => {
                       </h3>
 
                       {/* Excerpt */}
-                      <p className="text-xs text-slate-300 leading-relaxed font-sans-body line-clamp-3">
+                      <p className="text-xs text-slate-300 leading-relaxed font-sans-body line-clamp-3 whitespace-pre-line">
                         {pub.excerpt}
                       </p>
                     </div>
