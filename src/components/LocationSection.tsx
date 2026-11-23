@@ -69,15 +69,19 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
             {c?.sectionTitle || 'CONTATO'}
           </h2>
 
-          {/* O texto que está abaixo do título CONTATO grafado na cor branca (Itens 42 e X) */}
-          <p className="text-xs sm:text-sm text-white font-normal leading-relaxed font-sans-body max-w-2xl mx-auto">
-            {c?.introGold || 'Escolha o canal de relacionamento com a ALDO LEÃO ADVOCACIA ESTRATÉGICA da sua preferência, para o seu atendimento digital em todo o território nacional.'}
-          </p>
+          {/* O texto que está abaixo do título CONTATO grafado na cor branca com suporte a RichText (Itens 42, 122 e 123) */}
+          <RichTextRenderer
+            content={
+              c?.introGold ||
+              'Escolha o canal de relacionamento com a ALDO LEÃO ADVOCACIA ESTRATÉGICA da sua preferência, para o seu atendimento digital em todo o território nacional.'
+            }
+            className="text-xs sm:text-sm text-white font-normal leading-relaxed font-sans-body max-w-2xl mx-auto"
+          />
         </div>
 
-        {/* Grid de Canais de Atendimento Conforme Item 13, 42, 43, 44, 45 */}
+        {/* Grid de Canais de Atendimento Conforme Item 13, 42, 43, 44, 45, 123 */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16 text-left">
-          {/* Box 1: ATENDIMENTO VIRTUAL BRASIL com Balança da Justiça (Item 9, 1 e 43) */}
+          {/* Box 1: ATENDIMENTO VIRTUAL BRASIL com Balança da Justiça (Item 9, 1, 43 e 123) */}
           <div className="p-6 rounded-2xl bg-[#071122] border border-[#D4AF37]/35 shadow-xl flex flex-col justify-between hover:border-[#D4AF37] transition-all group card-hover-interactive reveal-fade-up delay-75">
             <div>
               <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#F6E27A] mb-4 group-hover:scale-105 transition-transform">
@@ -86,11 +90,14 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
               <h3 className="font-cinzel text-base font-bold text-white mb-2 uppercase animate-title-reveal">
                 {c?.boxVirtualTitle || 'ATENDIMENTO VIRTUAL BRASIL'}
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed font-sans-body font-light">
-                {c?.boxVirtualText && c.boxVirtualText.includes('08:30/11:30hs')
-                  ? c.boxVirtualText.replace('2ª à 6ª', '2a à 6a')
-                  : 'Nosso atendimento em todo o território nacional é feito com hora marcada, mediante prévio agendamento pelo WhatsApp, de 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.'}
-              </p>
+              <RichTextRenderer
+                content={
+                  (c?.boxVirtualText ||
+                    'Nosso atendimento em todo o território nacional é feito com hora marcada, mediante prévio agendamento pelo WhatsApp, de 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.'
+                  ).replace('2ª à 6ª', '2a à 6a')
+                }
+                className="text-xs text-slate-300 leading-relaxed font-sans-body font-light"
+              />
             </div>
             <div className="pt-4 mt-4 border-t border-[#D4AF37]/20">
               <button
@@ -115,16 +122,20 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
               <p className="font-cinzel text-xs font-bold text-[#E5C158] uppercase mb-2">
                 PORTO ALEGRE/RS
               </p>
-              <p className="text-xs text-slate-300 leading-relaxed font-sans-body font-light">
-                {c?.addressPortoAlegre || 'Av. Cel. Lucas de Oliveira, 1255/502, Bairro Bela Vista, CEP 90440-011, Porto Alegre - RS'}
-              </p>
+              <RichTextRenderer
+                content={
+                  c?.addressPortoAlegre ||
+                  'Av. Cel. Lucas de Oliveira, 1255/502, Bairro Bela Vista, CEP 90440-011, Porto Alegre - RS'
+                }
+                className="text-xs text-slate-300 leading-relaxed font-sans-body font-light"
+              />
             </div>
             <div className="pt-4 mt-4 border-t border-[#D4AF37]/20 text-[11px] text-[#F6E27A] font-semibold">
               Escritório Central
             </div>
           </div>
 
-          {/* Box 3: TELEFONES (Itens 1, 8, 25 e 44: dois números de atendimento) */}
+          {/* Box 3: TELEFONES (Itens 1, 8, 25, 44 e 123: dois números de atendimento) */}
           <div className="p-6 rounded-2xl bg-[#071122] border border-[#D4AF37]/35 shadow-xl flex flex-col justify-between hover:border-[#D4AF37] transition-all group card-hover-interactive reveal-fade-up delay-200">
             <div>
               <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#F6E27A] mb-4 group-hover:scale-105 transition-transform">
@@ -140,9 +151,10 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
                 <p className="font-semibold text-slate-300 text-sm">
                   {cleanAndFormatPhone(c?.phoneSecondary || '51998078998')}
                 </p>
-                <p className="text-[11px] text-slate-300 pt-1">
-                  {c?.phonesBoxSubtitle || 'Fale com o Escritório Jurídico mais antigo do Brasil, pelos telefones:'}
-                </p>
+                <RichTextRenderer
+                  content={c?.phonesBoxSubtitle || 'Fale com o Escritório Jurídico mais antigo do Brasil, pelos telefones:'}
+                  className="text-[11px] text-slate-300 pt-1"
+                />
               </div>
             </div>
             <div className="pt-4 mt-4 border-t border-[#D4AF37]/20">
@@ -156,7 +168,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
             </div>
           </div>
 
-          {/* Box 4: E-MAILS (Itens 45 e V: sem links clicáveis e sem botão Enviar E-mail) */}
+          {/* Box 4: E-MAILS (Itens 45, V e 123: sem links clicáveis e sem botão Enviar E-mail) */}
           <div className="p-6 rounded-2xl bg-[#071122] border border-[#D4AF37]/35 shadow-xl flex flex-col justify-between hover:border-[#D4AF37] transition-all group card-hover-interactive reveal-fade-up delay-300">
             <div>
               <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#F6E27A] mb-4 group-hover:scale-105 transition-transform">
@@ -189,8 +201,11 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
                 </div>
               </div>
             </div>
-            <div className="pt-4 mt-4 border-t border-[#D4AF37]/20 text-[11px] text-slate-300 font-medium">
-              {c?.emailsBoxFooter || 'Entre em contato enviando um e-mail, para o setor que deseja atendimento'}
+            <div className="pt-4 mt-4 border-t border-[#D4AF37]/20">
+              <RichTextRenderer
+                content={c?.emailsBoxFooter || 'Entre em contato enviando um e-mail, para o setor que deseja atendimento'}
+                className="text-[11px] text-slate-300 font-medium"
+              />
             </div>
           </div>
         </div>

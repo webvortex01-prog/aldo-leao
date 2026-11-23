@@ -10,20 +10,40 @@ import React from 'react';
  *    num parágrafo único.
  * 4. Alinhamentos (justificado, esquerda, centro, direita), cores e negritos sejam mantidos.
  */
+export function isRichContentEmpty(raw?: string | null): boolean {
+  if (!raw) return true;
+  const plain = String(raw)
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .trim();
+  return plain.length === 0;
+}
+
 export function formatRichHtml(raw?: string | null): string {
   if (!raw) return '';
   let text = String(raw).trim();
   if (!text) return '';
 
-  // 1. Desescapa tags HTML legítimas que possam ter sido salvas como texto escapado
-  if (/&lt;\/?(span|strong|b|i|em|u|p|div|br|font|mark|h[1-6]|ul|ol|li|table|tr|td|th|a)\b/i.test(text)) {
-    text = text
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&amp;/g, '&');
+  // 0. Desescapa entidades HTML (inclusive duplo escape &amp;lt;)
+  for (let i = 0; i < 2; i++) {
+    if (/&(amp;)?(lt|gt|quot|#39);/i.test(text)) {
+      text = text
+        .replace(/&amp;lt;/gi, '<')
+        .replace(/&amp;gt;/gi, '>')
+        .replace(/&amp;quot;/gi, '"')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/&amp;/gi, '&');
+    }
   }
+
+  // 0.1 Repara tags HTML corrompidas onde '<' foi digitado como '>' (ex: "Nosso >span style="color:#..." ou ">/span>")
+  text = text
+    .replace(/>(span|strong|b|i|em|u|font|mark|p|div)\s+((?:style|class|color|data-color)\s*=\s*[^<>]+>)/gi, '<$1 $2')
+    .replace(/>(span|strong|b|i|em|u|font|mark|p|div)>/gi, '<$1>')
+    .replace(/>\/(span|strong|b|i|em|u|font|mark|p|div)>/gi, '</$1>');
 
   // 1.1 Converte tags legadas <font color="..."> para <span style="color: ... !important;">
   text = text.replace(/<font\s+color=["']?([^"'>]+)["']?>([\s\S]*?)<\/font>/gi, (_match, colorVal, content) => {
@@ -33,6 +53,19 @@ export function formatRichHtml(raw?: string | null): string {
   // 1.2 Garante que qualquer propriedade color em style inline tenha !important para sobrepor classes Tailwind como text-slate-200 ou text-white
   text = text.replace(/color:\s*([^;!"]+)(?:!important)?/gi, (_match, colorVal) => {
     return `color: ${colorVal.trim()} !important`;
+  });
+
+  // 1.3 Garante que tags <b> e <strong> sempre forcem font-weight: 700 !important mesmo dentro de containers font-light ou spans coloridos
+  text = text.replace(/<(b|strong)\b([^>]*)>/gi, (_match, tag, attrs) => {
+    if (/style\s*=\s*["']/i.test(attrs)) {
+      const updatedAttrs = attrs.replace(/style\s*=\s*(["'])([\s\S]*?)\1/i, (_sm: string, q: string, sVal: string) => {
+        const cleanStyle = sVal.replace(/font-weight\s*:[^;]+;?/gi, '').trim();
+        const sep = cleanStyle && !cleanStyle.endsWith(';') ? '; ' : ' ';
+        return `style=${q}${cleanStyle}${sep}font-weight: 700 !important;${q}`;
+      });
+      return `<${tag}${updatedAttrs}>`;
+    }
+    return `<${tag}${attrs} style="font-weight: 700 !important;">`;
   });
 
   // 2. Se o texto não possui tags de bloco HTML (<p>, <div>, <h1>-<h6>, <table>, <ul>, <ol>)

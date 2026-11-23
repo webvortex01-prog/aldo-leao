@@ -564,6 +564,28 @@
   text-underline-offset: 3px;
 }
 
+b,
+strong,
+.publication-rich-content b,
+.publication-rich-content strong,
+.publication-rich-content b *,
+.publication-rich-content strong *,
+.publication-rich-content span b,
+.publication-rich-content span strong,
+.publication-rich-content [style*="font-weight: bold"],
+.publication-rich-content [style*="font-weight:bold"],
+.publication-rich-content [style*="font-weight: 700"],
+.publication-rich-content [style*="font-weight:700"] {
+  font-weight: 700 !important;
+}
+
+.publication-rich-content i,
+.publication-rich-content em,
+.publication-rich-content i *,
+.publication-rich-content em * {
+  font-style: italic !important;
+}
+
 .publication-rich-content h2,
 .publication-rich-content h3,
 .publication-rich-content h4 {

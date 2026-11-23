@@ -22,6 +22,28 @@ export const PublicationsSection: React.FC = () => {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
 
+  // Converte data DD/MM/YYYY ou YYYY-MM-DD em timestamp para ordenar da publicação mais atual para a mais antiga (Itens 120 e 123)
+  const parsePublicationDate = (dateStr?: string): number => {
+    if (!dateStr || typeof dateStr !== 'string') return 0;
+    const clean = dateStr.trim();
+    const brMatch = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (brMatch) {
+      const day = parseInt(brMatch[1], 10);
+      const month = parseInt(brMatch[2], 10) - 1;
+      const year = parseInt(brMatch[3], 10);
+      return new Date(year, month, day).getTime();
+    }
+    const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (isoMatch) {
+      const year = parseInt(isoMatch[1], 10);
+      const month = parseInt(isoMatch[2], 10) - 1;
+      const day = parseInt(isoMatch[3], 10);
+      return new Date(year, month, day).getTime();
+    }
+    const parsed = Date.parse(clean);
+    return isNaN(parsed) ? 0 : parsed;
+  };
+
   const artigosCount = useMemo(() => publications.filter((p) => p.type === 'artigo').length, [publications]);
   const noticiasCount = useMemo(() => publications.filter((p) => p.type === 'noticia').length, [publications]);
 
@@ -29,36 +51,38 @@ export const PublicationsSection: React.FC = () => {
     const raw = searchTerm.trim();
     const tokens = raw ? normalize(raw).split(/\s+/).filter(Boolean) : [];
 
-    return publications.filter((item) => {
-      let matchesSearch = true;
-      if (tokens.length > 0) {
-        const searchable = normalize(
-          `${item.title} ${item.excerpt} ${item.area} ${item.content || ''} ${item.date || ''}`
-        );
-        matchesSearch = tokens.every((token) => searchable.includes(token));
-      }
-
-      const matchesType = typeFilter === 'todas' || item.type === typeFilter;
-      const matchesArea =
-        areaFilter === 'todas' ||
-        item.area === areaFilter ||
-        (areaFilter.includes('Planejamento') && (item.area?.includes('Planejamento') || item.area?.includes('Holding'))) ||
-        (areaFilter.includes('Imobiliário') && item.area?.includes('Imobiliário')) ||
-        (areaFilter.includes('Empresarial') && item.area?.includes('Empresarial')) ||
-        (areaFilter.includes('Civil') && item.area?.includes('Civil')) ||
-        (areaFilter === 'Relações de Consumo' && (item.area?.includes('Consumo') || item.area?.includes('Consumidor'))) ||
-        (areaFilter === 'Direito' && (item.area === 'Direito' || item.area?.includes('Direito')));
-
-      // Programação de publicação (Item 59): Se tiver data futura agendada, oculta do portal público até o momento exato
-      if (item.publishAt && item.isScheduled) {
-        const scheduleTime = new Date(item.publishAt).getTime();
-        if (!isNaN(scheduleTime) && scheduleTime > Date.now()) {
-          return false;
+    return publications
+      .filter((item) => {
+        let matchesSearch = true;
+        if (tokens.length > 0) {
+          const searchable = normalize(
+            `${item.title} ${item.excerpt} ${item.area} ${item.content || ''} ${item.date || ''}`
+          );
+          matchesSearch = tokens.every((token) => searchable.includes(token));
         }
-      }
 
-      return matchesSearch && matchesType && matchesArea;
-    });
+        const matchesType = typeFilter === 'todas' || item.type === typeFilter;
+        const matchesArea =
+          areaFilter === 'todas' ||
+          item.area === areaFilter ||
+          (areaFilter.includes('Planejamento') && (item.area?.includes('Planejamento') || item.area?.includes('Holding'))) ||
+          (areaFilter.includes('Imobiliário') && item.area?.includes('Imobiliário')) ||
+          (areaFilter.includes('Empresarial') && item.area?.includes('Empresarial')) ||
+          (areaFilter.includes('Civil') && item.area?.includes('Civil')) ||
+          (areaFilter === 'Relações de Consumo' && (item.area?.includes('Consumo') || item.area?.includes('Consumidor'))) ||
+          (areaFilter === 'Direito' && (item.area === 'Direito' || item.area?.includes('Direito')));
+
+        // Programação de publicação (Item 59): Se tiver data futura agendada, oculta do portal público até o momento exato
+        if (item.publishAt && item.isScheduled) {
+          const scheduleTime = new Date(item.publishAt).getTime();
+          if (!isNaN(scheduleTime) && scheduleTime > Date.now()) {
+            return false;
+          }
+        }
+
+        return matchesSearch && matchesType && matchesArea;
+      })
+      .sort((a, b) => parsePublicationDate(b.date) - parsePublicationDate(a.date));
   }, [publications, searchTerm, typeFilter, areaFilter]);
 
   const availableAreas = useMemo(() => {

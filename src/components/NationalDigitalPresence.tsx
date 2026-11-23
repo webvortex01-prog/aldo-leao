@@ -1,7 +1,7 @@
 import React from 'react';
 import { Scale } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
-import { RichTextRenderer } from '../utils/richTextUtils';
+import { RichTextRenderer, isRichContentEmpty } from '../utils/richTextUtils';
 
 export const NationalDigitalPresence: React.FC = () => {
   const { siteConfig } = useSite();
@@ -23,10 +23,10 @@ export const NationalDigitalPresence: React.FC = () => {
               <span className="gold-text-gradient">{np?.titleHighlight || 'DIGITAL'}</span>
             </h2>
 
-            {/* Conteúdo integral da página: suporta RichText ou parágrafos padrão (Item 81 e 82) */}
-            {np?.content ? (
+            {/* Conteúdo integral da página: suporta RichText ou parágrafos padrão (Item 81, 82 e 122) */}
+            {!isRichContentEmpty(np?.content) ? (
               <RichTextRenderer
-                content={np.content}
+                content={np!.content!}
                 className="space-y-4 text-sm sm:text-base text-slate-300 leading-relaxed font-sans-body mb-6 font-light"
               />
             ) : (

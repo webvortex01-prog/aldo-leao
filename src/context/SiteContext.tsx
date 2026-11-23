@@ -1094,11 +1094,54 @@ interface SiteContextType {
 
 const CURRENT_CONFIG_KEY = 'aldoleao_site_config_v26';
 
+// Repara tags HTML corrompidas pelo usuário ou por edições antigas (ex: >span style="..." ou &lt;span...) sem remover formatações válidas de negrito e dourado
+const repairCorruptedHtmlTags = (raw?: string): string => {
+  if (!raw || typeof raw !== 'string') return raw || '';
+  return raw
+    .replace(/&amp;(lt|gt|quot|#39|amp);/gi, '&$1;')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/>(span|strong|b|em|i|u|mark|font)(\s+[^<>]*?)?>/gi, '<$1$2>')
+    .replace(/>\/(span|strong|b|em|i|u|mark|font)>/gi, '</$1>');
+};
+
+// Converte data DD/MM/YYYY ou YYYY-MM-DD em timestamp numérico para ordenação cronológica (da mais atual para a mais antiga - Itens 120 e 123)
+const parsePublicationDateTs = (dateStr?: string): number => {
+  if (!dateStr || typeof dateStr !== 'string') return 0;
+  const clean = dateStr.trim();
+  const brMatch = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (brMatch) {
+    const day = parseInt(brMatch[1], 10);
+    const month = parseInt(brMatch[2], 10) - 1;
+    const year = parseInt(brMatch[3], 10);
+    return new Date(year, month, day).getTime();
+  }
+  const isoMatch = clean.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    const year = parseInt(isoMatch[1], 10);
+    const month = parseInt(isoMatch[2], 10) - 1;
+    const day = parseInt(isoMatch[3], 10);
+    return new Date(year, month, day).getTime();
+  }
+  const parsed = Date.parse(clean);
+  return isNaN(parsed) ? 0 : parsed;
+};
+
 const normalizeContactConfig = (rawContact: any) => {
   const c = { ...DEFAULT_CONFIG.contact, ...(rawContact || {}) };
-  if (!c.boxVirtualText || !c.boxVirtualText.includes('08:30/11:30hs') || c.boxVirtualText.includes('2ª')) {
+  if (!c.boxVirtualText) {
     c.boxVirtualText = DEFAULT_CONFIG.contact.boxVirtualText;
+  } else {
+    c.boxVirtualText = repairCorruptedHtmlTags(c.boxVirtualText).replace('2ª à 6ª', '2a à 6a');
   }
+  if (c.introGold) c.introGold = repairCorruptedHtmlTags(c.introGold);
+  if (c.addressPortoAlegre) c.addressPortoAlegre = repairCorruptedHtmlTags(c.addressPortoAlegre);
+  if (c.phonesBoxSubtitle) c.phonesBoxSubtitle = repairCorruptedHtmlTags(c.phonesBoxSubtitle);
+  if (c.emailsBoxFooter) c.emailsBoxFooter = repairCorruptedHtmlTags(c.emailsBoxFooter);
+  if (c.footerParagraph1) c.footerParagraph1 = repairCorruptedHtmlTags(c.footerParagraph1);
+  if (c.footerParagraph2) c.footerParagraph2 = repairCorruptedHtmlTags(c.footerParagraph2);
   return c;
 };
 
@@ -1113,10 +1156,10 @@ const normalizeFounderConfig = (rawFounder: any) => {
   if (!f.btnConsultation || f.btnConsultation === 'AGENDAR CONSULTA DIGITAL') {
     f.btnConsultation = DEFAULT_CONFIG.founder.btnConsultation;
   }
-  if (!f.curriculumClosingP1) {
+  if (f.curriculumClosingP1 === undefined) {
     f.curriculumClosingP1 = DEFAULT_CONFIG.founder.curriculumClosingP1;
   }
-  if (!f.curriculumClosingP2) {
+  if (f.curriculumClosingP2 === undefined) {
     f.curriculumClosingP2 = DEFAULT_CONFIG.founder.curriculumClosingP2;
   }
   if (!f.curriculumModalTitle) f.curriculumModalTitle = DEFAULT_CONFIG.founder.curriculumModalTitle;
@@ -1139,13 +1182,10 @@ const normalizeFounderConfig = (rawFounder: any) => {
   if (!f.curriculumDocenciaTitle) f.curriculumDocenciaTitle = DEFAULT_CONFIG.founder.curriculumDocenciaTitle;
   if (!f.curriculumDocenciaItems || f.curriculumDocenciaItems.length === 0) f.curriculumDocenciaItems = DEFAULT_CONFIG.founder.curriculumDocenciaItems;
   if (!f.curriculumBtnBooksText) f.curriculumBtnBooksText = DEFAULT_CONFIG.founder.curriculumBtnBooksText;
-  // Atualiza textos legados da biografia para o novo texto oficial do Dr. Aldo Leão
+  // Atualiza textos legados da biografia para o novo texto oficial do Dr. Aldo Leão sem sobrescrever formatações de negrito/dourado
   if (
     !f.bioParagraph1 ||
-    f.bioParagraph1.includes('terceira geração do legado jurídico familiar') ||
-    !f.bioParagraph2 ||
-    f.bioParagraph2.includes('tradição jurídica centenária de três gerações') ||
-    f.bioParagraph2.includes('Com uma trajetória de mais de 40 anos')
+    f.bioParagraph1.includes('terceira geração do legado jurídico familiar')
   ) {
     f.bioParagraph1 = DEFAULT_CONFIG.founder.bioParagraph1;
     f.bioParagraph2 = DEFAULT_CONFIG.founder.bioParagraph2;
@@ -1161,25 +1201,10 @@ const normalizeFounderConfig = (rawFounder: any) => {
 const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
   const next = { ...cfg };
 
-  // 1. Slide 2: Unifica os 4 parágrafos num único bloco rico sem duplicação e limpa tags/códigos de edição
+  // 1. Slide 2: Preserva integralmente formatações de Negrito e Dourado aplicadas pelo editor (Item 118) e repara apenas entidades escapadas
   if (next.slide2) {
     const s2 = { ...DEFAULT_CONFIG.slide2, ...next.slide2 };
-    let p1 = s2.paragraph1 || '';
-
-    // Se o texto tiver tags HTML brutas ou escapadas (&lt;span...&gt;) salvas no localStorage que estejam aparecendo como código
-    if (p1.includes('&lt;') || p1.includes('<strong') || p1.includes('<span') || p1.includes('<p>')) {
-      p1 = p1
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/<\/?(p|div|br)[^>]*>/gi, '\n')
-        .replace(/<strong[^>]*>(.*?)<\/strong>/gi, '$1')
-        .replace(/<span[^>]*>(.*?)<\/span>/gi, '$1')
-        .replace(/\r\n|\r/g, '\n')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-    }
+    let p1 = repairCorruptedHtmlTags(s2.paragraph1 || '');
 
     if (
       !p1 ||
@@ -1194,6 +1219,9 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
       s2.paragraph2 = '';
       s2.paragraph3 = '';
       s2.paragraph4 = '';
+    }
+    if (!s2.photoCardImageUrl) {
+      s2.photoCardImageUrl = DEFAULT_CONFIG.slide2?.photoCardImageUrl || '/img/holding-familiar-1.jpg';
     }
     next.slide2 = s2;
   }
@@ -1211,7 +1239,7 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
     next.academiaLeao = acad;
   }
 
-  // 3. Item 68 & 100: Agende Sua Consulta Digital
+  // 3. Item 68, 100 & 122: Agende Sua Consulta Digital (Preserva formatações de negrito e dourado em description)
   if (next.digitalConsultation) {
     const dc = { ...DEFAULT_CONFIG.digitalConsultation, ...next.digitalConsultation };
     if (!dc.sectionKicker || dc.sectionKicker.includes('EM TODO O BRASIL') || dc.sectionKicker.includes('ONLINE EM TODO')) {
@@ -1221,8 +1249,10 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
     if (!dc.point2) dc.point2 = 'Consulta com hora marcada';
     if (!dc.btnSchedule) dc.btnSchedule = 'AGENDAR CONSULTA VIRTUAL';
     if (!dc.btnWhatsApp) dc.btnWhatsApp = 'Agendar pelo WhatsApp';
-    if (!dc.description || !dc.description.includes('avançadas e inteligentes')) {
+    if (!dc.description) {
       dc.description = DEFAULT_CONFIG.digitalConsultation!.description;
+    } else {
+      dc.description = repairCorruptedHtmlTags(dc.description);
     }
     if (!dc.bgImageUrl || dc.bgImageUrl === '/img/dr-aldo-reuniao.jpg') {
       dc.bgImageUrl = '/img/consulta-virtual-2.jpg';
@@ -1234,19 +1264,23 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
     next.digitalConsultation = dc;
   }
 
-  // 4. Item 69: Holding Familiar
+  // 4. Item 69 & 122: Holding Familiar (Preserva formatações de negrito e dourado nos textos e boxes)
   if (next.holdingFamiliar) {
     const hf = { ...DEFAULT_CONFIG.holdingFamiliar, ...next.holdingFamiliar };
     if (!hf.boxWhatIsTitle || hf.boxWhatIsTitle.includes('EMPRESARIAL')) {
       hf.boxWhatIsTitle = 'O QUE É O PLANEJAMENTO PATRIMONIAL 4.0?';
     }
-    if (!hf.boxWhatIsText || !hf.boxWhatIsText.includes('reduzindo riscos e vulnerabilidades juridicamente')) {
+    if (!hf.boxWhatIsText) {
       hf.boxWhatIsText = DEFAULT_CONFIG.holdingFamiliar!.boxWhatIsText;
+    } else {
+      hf.boxWhatIsText = repairCorruptedHtmlTags(hf.boxWhatIsText);
     }
-    if (!hf.boxWhyText || !hf.boxWhyText.includes('deságio médio de 20% do valor de mercado para quitar o inventário e etc.')) {
+    if (!hf.boxWhyText) {
       hf.boxWhyText = DEFAULT_CONFIG.holdingFamiliar!.boxWhyText;
+    } else {
+      hf.boxWhyText = repairCorruptedHtmlTags(hf.boxWhyText);
     }
-    if (!hf.benefits || hf.benefits.length === 0 || hf.benefits[0] !== 'Proteção Jurídica Patrimonial e Empresarial') {
+    if (!hf.benefits || hf.benefits.length === 0) {
       hf.benefits = DEFAULT_CONFIG.holdingFamiliar!.benefits;
     }
     next.holdingFamiliar = hf;
@@ -1314,19 +1348,34 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
       }
     }
 
-    // Garante que o cabeçalho oficial de Publicações Jurídicas contenha os 3 parágrafos solicitados pelo cliente
+    // Ordena todas as publicações em ordem cronológica rigorosa: da mais atual para a mais antiga pela data de publicação (Itens 120 e 123)
+    next.publications = [...next.publications].sort(
+      (a, b) => parsePublicationDateTs(b.date) - parsePublicationDateTs(a.date)
+    );
+
+    // Garante que o cabeçalho oficial de Publicações Jurídicas contenha os 3 parágrafos e permita edição livre (Item 123)
     if (next.publicationsSection) {
-      // Elimina de vez qualquer texto de CNPJ Técnico que tenha ficado salvo em subtitle no cache do cliente
+      // Elimina de vez qualquer texto de CNPJ Técnico que tenha ficado salvo em subtitle ou nos parágrafos no cache do cliente
       delete (next.publicationsSection as any).subtitle;
 
-      if (!next.publicationsSection.paragraph1 || next.publicationsSection.paragraph1.trim() === '') {
-        next.publicationsSection.paragraph1 = DEFAULT_CONFIG.publicationsSection?.paragraph1 || 'A produção de conhecimento jurídico da ALDO LEÃO ADVOCACIA ESTRATÉGICA reflete o compromisso com a excelência, o aprofundamento dogmático e a aplicação prática do Direito.';
-      }
-      if (!next.publicationsSection.paragraph2 || next.publicationsSection.paragraph2.trim() === '') {
-        next.publicationsSection.paragraph2 = DEFAULT_CONFIG.publicationsSection?.paragraph2 || 'Nesta seção, compartilhamos artigos, pareceres e análises sobre temas contemporâneos, com ênfase em Planejamento Patrimonial 4.0, Direito Empresarial e Imobiliário.';
-      }
-      if (!next.publicationsSection.paragraph3 || next.publicationsSection.paragraph3.trim() === '') {
-        next.publicationsSection.paragraph3 = DEFAULT_CONFIG.publicationsSection?.paragraph3 || 'Acompanhe as atualizações e explore os conteúdos desenvolvidos por nossos especialistas.';
+      const hasCnpjInHeader =
+        norm(next.publicationsSection.paragraph1 || '').includes('cnpj tecnico') ||
+        norm(next.publicationsSection.paragraph2 || '').includes('cnpj tecnico') ||
+        norm(next.publicationsSection.paragraph3 || '').includes('cnpj tecnico');
+
+      const allUndefined =
+        next.publicationsSection.paragraph1 === undefined &&
+        next.publicationsSection.paragraph2 === undefined &&
+        next.publicationsSection.paragraph3 === undefined;
+
+      if (hasCnpjInHeader || allUndefined) {
+        next.publicationsSection.paragraph1 = DEFAULT_CONFIG.publicationsSection?.paragraph1 || 'A produção de conhecimento jurídico faz parte da tradição centenária da ALDO LEÃO ADVOCACIA ESTRATÉGICA.';
+        next.publicationsSection.paragraph2 = DEFAULT_CONFIG.publicationsSection?.paragraph2 || 'Aqui você encontra as notícias importantes e os artigos jurídicos de especialistas em linguagem clara e acessível.';
+        next.publicationsSection.paragraph3 = DEFAULT_CONFIG.publicationsSection?.paragraph3 || 'Nosso compromisso é compartilhar o conhecimento especializado para que você fique atualizado com as novas tendências do cenário jurídico nacional, que impactam a sua vida e o seu legado.';
+      } else {
+        if (next.publicationsSection.paragraph1) next.publicationsSection.paragraph1 = repairCorruptedHtmlTags(next.publicationsSection.paragraph1);
+        if (next.publicationsSection.paragraph2) next.publicationsSection.paragraph2 = repairCorruptedHtmlTags(next.publicationsSection.paragraph2);
+        if (next.publicationsSection.paragraph3) next.publicationsSection.paragraph3 = repairCorruptedHtmlTags(next.publicationsSection.paragraph3);
       }
     }
   }

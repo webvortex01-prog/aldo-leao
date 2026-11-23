@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Scale, CheckCircle2, X, PhoneCall, BookOpen, ArrowRight } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
-import { RichTextRenderer } from '../utils/richTextUtils';
+import { RichTextRenderer, isRichContentEmpty } from '../utils/richTextUtils';
 
 interface HeadJuridicoProps {
   onOpenConsultation: () => void;
@@ -123,10 +123,10 @@ export const HeadJuridico: React.FC<HeadJuridicoProps> = ({
               </p>
             </div>
 
-            {/* Texto oficial da página Dr. ALDO LEÃO (Item 81 e 86) */}
-            {f?.content ? (
+            {/* Texto oficial da página Dr. ALDO LEÃO (Item 81, 86 e 122) */}
+            {!isRichContentEmpty(f?.content) ? (
               <RichTextRenderer
-                content={f.content}
+                content={f!.content!}
                 className="space-y-3.5 text-xs sm:text-sm text-slate-300 leading-relaxed font-sans-body mb-4 font-light"
               />
             ) : (

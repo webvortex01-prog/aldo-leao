@@ -245,7 +245,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
                 <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-[#D4AF37]/50 bg-[#0A1424] shadow-2xl photo-luxury-frame">
                   <div className="aspect-[4/3] w-full overflow-hidden bg-[#0A1424] relative flex items-center justify-center p-3.5 sm:p-4">
                     <img
-                      src="/img/logo.jpg"
+                      src={siteConfig.hero?.slide1CardImageUrl || '/img/logo.jpg'}
                       alt="Aldo Leão Advocacia Estratégica"
                       loading="eager"
                       fetchPriority="high"
@@ -362,11 +362,11 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
                   </button>
                 </div>
 
-                {/* Foto Holding Familiar */}
+                {/* Foto Holding Familiar (Item 119: Imagem do box acima de "O Planejamento 4.0 evita a perda patrimonial..." totalmente editável) */}
                 <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden border-2 border-[#D4AF37]/60 bg-[#070F1E] shadow-2xl card-hover-interactive group photo-luxury-frame">
                   <div className="aspect-[4/3] sm:aspect-[5/4] w-full overflow-hidden bg-[#0A1424] relative flex items-center justify-center p-2.5 sm:p-3">
                     <img
-                      src="/img/holding-familiar-1.jpg"
+                      src={siteConfig.slide2?.photoCardImageUrl || '/img/holding-familiar-1.jpg'}
                       alt="Holding Familiar - Planejamento Patrimonial 4.0"
                       className="w-full h-full object-contain rounded-xl sm:rounded-2xl animate-section-photo-float group-hover:scale-105 transition-transform duration-700 ease-out"
                       onError={(e) => {

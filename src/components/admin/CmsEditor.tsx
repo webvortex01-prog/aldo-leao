@@ -681,6 +681,15 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({ onInsert, 
         <button
           type="button"
           onMouseDown={keepSelection}
+          onClick={() => trigger('goldBold', '#D4AF37', '<strong style="color: #D4AF37 !important; font-weight: 700 !important;">', '</strong>')}
+          className="px-2 py-0.5 rounded bg-gradient-to-r from-[#F6E27A] to-[#D4AF37] text-slate-950 font-black text-[10px] cursor-pointer hover:brightness-110 transition-all shadow-sm"
+          title="Aplicar Cor Dourada + Negrito simultaneamente na palavra selecionada (Itens 117, 118 e 122)"
+        >
+          ★ Ouro + Negrito
+        </button>
+        <button
+          type="button"
+          onMouseDown={keepSelection}
           onClick={() => trigger('color', '#D4AF37', '<span style="color: #D4AF37 !important;">', '</span>')}
           className="px-1.5 py-0.5 rounded bg-[#D4AF37]/20 border border-[#D4AF37] text-[#D4AF37] font-bold text-[10px] cursor-pointer hover:bg-[#D4AF37]/40 transition-colors"
           title="Ouro Nobre Clássico #D4AF37"
@@ -917,8 +926,16 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     } else if (action === 'lineBreak') {
       document.execCommand('insertLineBreak', false);
     } else if (action === 'exec') {
+      try {
+        document.execCommand('styleWithCSS', false, 'false');
+      } catch {}
       document.execCommand(payload, false);
-    } else if (action === 'color') {
+      if (payload === 'bold') {
+        el.querySelectorAll('b, strong').forEach((node) => {
+          (node as HTMLElement).style.setProperty('font-weight', '700', 'important');
+        });
+      }
+    } else if (action === 'goldBold') {
       const activeRange = (sel && sel.rangeCount > 0 && !sel.isCollapsed && el.contains(sel.getRangeAt(0).commonAncestorContainer))
         ? sel.getRangeAt(0)
         : (savedRangeRef.current && !savedRangeRef.current.collapsed && el.contains(savedRangeRef.current.commonAncestorContainer) ? savedRangeRef.current : null);
@@ -927,9 +944,62 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         const container = document.createElement('div');
         container.appendChild(activeRange.cloneContents());
         const innerHtml = container.innerHTML || activeRange.toString();
+        if (innerHtml) {
+          const formatted = `<strong style="color: ${payload} !important; font-weight: 700 !important;" data-color="${payload}">${innerHtml}</strong>`;
+          activeRange.deleteContents();
+          const temp = document.createElement('div');
+          temp.innerHTML = formatted;
+          const frag = document.createDocumentFragment();
+          let node: Node | null;
+          let lastNode: Node | null = null;
+          while ((node = temp.firstChild)) {
+            lastNode = frag.appendChild(node);
+          }
+          activeRange.insertNode(frag);
+          if (lastNode && sel) {
+            const newRange = document.createRange();
+            newRange.selectNodeContents(lastNode);
+            sel.removeAllRanges();
+            sel.addRange(newRange);
+            savedRangeRef.current = newRange.cloneRange();
+          }
+        }
+      } else {
+        document.execCommand('insertHTML', false, `<strong style="color: ${payload} !important; font-weight: 700 !important;">Texto em Dourado e Negrito</strong>`);
+      }
+    } else if (action === 'color') {
+      const activeRange = (sel && sel.rangeCount > 0 && !sel.isCollapsed && el.contains(sel.getRangeAt(0).commonAncestorContainer))
+        ? sel.getRangeAt(0)
+        : (savedRangeRef.current && !savedRangeRef.current.collapsed && el.contains(savedRangeRef.current.commonAncestorContainer) ? savedRangeRef.current : null);
+
+      if (activeRange) {
+        // Verifica se a seleção já está dentro de negrito (<b> ou <strong>) para manter ambos Negrito + Cor Dourada (Item 122)
+        let isAlreadyBold = false;
+        let curr: Node | null = activeRange.commonAncestorContainer;
+        while (curr && curr !== el) {
+          if (curr instanceof HTMLElement) {
+            const tag = curr.tagName.toUpperCase();
+            const fw = curr.style?.fontWeight || '';
+            if (tag === 'B' || tag === 'STRONG' || fw === '700' || fw === 'bold' || fw === 'bolder') {
+              isAlreadyBold = true;
+              break;
+            }
+          }
+          curr = curr.parentNode;
+        }
+
+        const container = document.createElement('div');
+        container.appendChild(activeRange.cloneContents());
+        const innerHtml = container.innerHTML || activeRange.toString();
+        if (/<(b|strong)\b/i.test(innerHtml) || /font-weight:\s*(700|bold)/i.test(innerHtml)) {
+          isAlreadyBold = true;
+        }
 
         if (innerHtml) {
-          const colored = `<span style="color: ${payload} !important;" data-color="${payload}">${innerHtml}</span>`;
+          const boldStyle = isAlreadyBold ? ' font-weight: 700 !important;' : '';
+          const colored = isAlreadyBold
+            ? `<strong style="color: ${payload} !important; font-weight: 700 !important;" data-color="${payload}">${innerHtml}</strong>`
+            : `<span style="color: ${payload} !important;${boldStyle}" data-color="${payload}">${innerHtml}</span>`;
           activeRange.deleteContents();
 
           const temp = document.createElement('div');
@@ -2170,8 +2240,19 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               {/* Box Abaixo da Logomarca do Leão (Item 79: Totalmente Editável) */}
               <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
                 <h5 className="text-xs uppercase tracking-wider text-[#F6E27A] font-bold">
-                  Box Sob a Logomarca do Leão (Item 79)
+                  Box da Logomarca do Leão & Card Inferior (Slide 1 - Item 79)
                 </h5>
+                <ImageUploadField
+                  label="Imagem do Box da Logomarca do Leão (Coluna Direita do Slide 1)"
+                  description="Imagem exibida no card à direita do Slide 1, acima de 'ALDO LEÃO ADVOCACIA ESTRATÉGICA'."
+                  currentValue={formData.hero.slide1CardImageUrl}
+                  defaultValue="/img/logo.jpg"
+                  aspectRatio="video"
+                  onChange={(newUrl) => setFormData({
+                    ...formData,
+                    hero: { ...formData.hero, slide1CardImageUrl: newUrl }
+                  })}
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[10px] text-slate-300 font-semibold mb-1">Título Sob a Logo</label>
@@ -2365,16 +2446,19 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
 
-              {/* Texto Principal do Slide 2 com RichTextarea (Item 80) */}
+              {/* Texto Principal do Slide 2 com RichTextarea (Itens 80 e 118) */}
               <RichTextarea
-                label="Texto Principal do Slide 2 (Item 80)"
-                rows={4}
-                value={formData.slide2?.paragraph1 || 'Proteja, organize e perpetue o seu legado com a inteligência jurídica e a segurança estratégica de nossos especialistas.'}
+                label="Texto Principal do Slide 2 (Itens 80 e 118 — Suporte Completo a Dourado e Negrito)"
+                rows={6}
+                value={
+                  formData.slide2?.paragraph1 ||
+                  'Proteja, organize e perpetue o seu legado com a inteligência jurídica e a segurança estratégica de nossos especialistas.\n\nA Holding Familiar é a solução jurídica de vanguarda para a proteção do patrimônio e da/s empresa/s, com vistas à sua perpetuação.\n\nCom expertise centenária, a ALDO LEÃO ADVOCACIA ESTRATÉGICA desenvolve avançadas modelagens empresariais e patrimoniais personalizadas para você e sua família.\n\nAgende hoje, o seu Diagnóstico de Viabilidade e saiba porque o Planejamento Patrimonial 4.0 via Holding Familiar é a solução jurídica inteligente e eficaz para a perpetuação do seu legado.'
+                }
                 onChange={(val) => setFormData({
                   ...formData,
                   slide2: { ...(formData.slide2 || {}), paragraph1: val }
                 })}
-                hint="Texto que fica abaixo do título do Slide 2"
+                hint="Texto que fica abaixo do título do Slide 2. Selecione qualquer palavra e clique em '★ Ouro + Negrito', 'B' ou 'Ouro #D4AF37'."
               />
 
               {/* Box Comparativo de Custos do Slide 2 (Item 80) */}
@@ -2405,11 +2489,25 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 />
               </div>
 
-              {/* Box Sob a Foto Familiar (Item 80) */}
+              {/* Box da Foto Familiar e Card Inferior (Itens 80 e 119) */}
               <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
                 <h5 className="text-xs uppercase tracking-wider text-[#F6E27A] font-bold">
-                  Box Sob a Foto Familiar (Item 80)
+                  Imagem do Box e Textos de "O Planejamento 4.0 evita a perda patrimonial..." (Itens 80 e 119)
                 </h5>
+                <ImageUploadField
+                  label="Imagem do Box Acima de 'O Planejamento 4.0 evita a perda patrimonial...' (Slide 2 - Item 119)"
+                  description="Carregue do computador/celular ou altere a foto do box que fica logo acima do card 'O PLANEJAMENTO 4.0 EVITA A PERDA PATRIMONIAL...' na coluna direita do Slide 2."
+                  currentValue={formData.slide2?.photoCardImageUrl}
+                  defaultValue="/img/holding-familiar-1.jpg"
+                  aspectRatio="video"
+                  onChange={(newUrl) => setFormData({
+                    ...formData,
+                    slide2: { ...(formData.slide2 || {}), photoCardImageUrl: newUrl }
+                  })}
+                  presetOptions={[
+                    { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
+                  ]}
+                />
                 <div>
                   <label className="block text-[10px] text-white font-semibold mb-1">Texto em Branco</label>
                   <input
@@ -2732,7 +2830,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               <RichTextarea
                 label="Parágrafo 1 (História e Sede em Porto Alegre)"
                 rows={3}
-                value={formData.nationalPresence?.paragraph1 || 'Com sede em Porto Alegre/RS e atuação digital estratégica em todo o Brasil, a ALDO LEÃO ADVOCACIA ESTRATÉGICA atende clientes em todo o território nacional e no exterior, prestando serviços jurídicos de alta excelência com agilidade, segurança e eficiência.'}
+                value={formData.nationalPresence?.paragraph1 || 'Com sede em Porto Alegre, a Advocacia Estratégica Dr. Aldo Leão rompe as fronteiras geográficas para levar a Excelência Jurídica Centenária a clientes de todo o território nacional.'}
                 onChange={(val) => setFormData({
                   ...formData,
                   nationalPresence: { ...(formData.nationalPresence || {}), paragraph1: val }
@@ -2742,12 +2840,36 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
 
             <div>
               <RichTextarea
-                label="Parágrafo 2 (Tradição e Tecnologia de Ponta)"
+                label="Parágrafo 2 (Infraestrutura Tecnológica e Processos 100% Digitais)"
                 rows={3}
-                value={formData.nationalPresence?.paragraph2 || 'Combinando tradição jurídica centenária e tecnologia de ponta, estruturamos um modelo de advocacia digital que proporciona aos nossos clientes atendimento personalizado, videoconferências e acompanhamento processual transparente em tempo real, sem a necessidade de deslocamentos.'}
+                value={formData.nationalPresence?.paragraph2 || 'Por meio de uma infraestrutura tecnológica de última geração e de processos 100% digitais, disponibilizamos uma advocacia estratégica moderna, segura e eficiente, proporcionando atendimento virtual com a mesma qualidade, proximidade e excelência do atendimento presencial.'}
                 onChange={(val) => setFormData({
                   ...formData,
                   nationalPresence: { ...(formData.nationalPresence || {}), paragraph2: val }
+                })}
+              />
+            </div>
+
+            <div>
+              <RichTextarea
+                label="Parágrafo 3 (Otimização de Tempo, Segurança e Confidencialidade - Item 122)"
+                rows={3}
+                value={formData.nationalPresence?.paragraph3 || 'Nosso modelo de atuação elimina deslocamentos desnecessários, otimiza o tempo dos clientes e amplia o acesso a soluções jurídicas especializadas, sem abrir mão da segurança, da confidencialidade e da excelência profissional.'}
+                onChange={(val) => setFormData({
+                  ...formData,
+                  nationalPresence: { ...(formData.nationalPresence || {}), paragraph3: val }
+                })}
+              />
+            </div>
+
+            <div>
+              <RichTextarea
+                label="Frase em Destaque no Box Dourado (Quote Box)"
+                rows={2}
+                value={formData.nationalPresence?.quoteBox || 'EXPERIMENTE A ADVOCACIA ESTRATÉGICA DO FUTURO, HOJE.'}
+                onChange={(val) => setFormData({
+                  ...formData,
+                  nationalPresence: { ...(formData.nationalPresence || {}), quoteBox: val }
                 })}
               />
             </div>
@@ -3653,15 +3775,15 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                           const base = formData.founder.curriculumLeadershipItems && formData.founder.curriculumLeadershipItems.length > 0
                             ? [...formData.founder.curriculumLeadershipItems]
                             : [
-                                '40 + Anos de Advocacia Estratégica (1986)',
-                                'Escritório de Advocacia mais antigo do Brasil (3ª Geração)',
-                                'Referência em Planejamento Patrimonial e Empresarial 4.0 (Holding Familiar)',
-                                'Proteção Jurídica Patrimonial',
-                                'Direito Imobiliário & Ativos',
-                                'Direito Empresarial & Sucessão Corporativa',
-                                'Direito Civil',
-                                'Relações de Consumo'
-                              ];
+                              '40 + Anos de Advocacia Estratégica (1986)',
+                              'Escritório de Advocacia mais antigo do Brasil (3ª Geração)',
+                              'Referência em Planejamento Patrimonial e Empresarial 4.0 (Holding Familiar)',
+                              'Proteção Jurídica Patrimonial',
+                              'Direito Imobiliário & Ativos',
+                              'Direito Empresarial & Sucessão Corporativa',
+                              'Direito Civil',
+                              'Relações de Consumo'
+                            ];
                           base[idx] = e.target.value;
                           setFormData({
                             ...formData,
@@ -3676,15 +3798,15 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                           const base = formData.founder.curriculumLeadershipItems && formData.founder.curriculumLeadershipItems.length > 0
                             ? formData.founder.curriculumLeadershipItems
                             : [
-                                '40 + Anos de Advocacia Estratégica (1986)',
-                                'Escritório de Advocacia mais antigo do Brasil (3ª Geração)',
-                                'Referência em Planejamento Patrimonial e Empresarial 4.0 (Holding Familiar)',
-                                'Proteção Jurídica Patrimonial',
-                                'Direito Imobiliário & Ativos',
-                                'Direito Empresarial & Sucessão Corporativa',
-                                'Direito Civil',
-                                'Relações de Consumo'
-                              ];
+                              '40 + Anos de Advocacia Estratégica (1986)',
+                              'Escritório de Advocacia mais antigo do Brasil (3ª Geração)',
+                              'Referência em Planejamento Patrimonial e Empresarial 4.0 (Holding Familiar)',
+                              'Proteção Jurídica Patrimonial',
+                              'Direito Imobiliário & Ativos',
+                              'Direito Empresarial & Sucessão Corporativa',
+                              'Direito Civil',
+                              'Relações de Consumo'
+                            ];
                           const updated = base.filter((_, i) => i !== idx);
                           setFormData({
                             ...formData,
@@ -3773,21 +3895,21 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                           const base = formData.founder.curriculumTrajectoryItems && formData.founder.curriculumTrajectoryItems.length > 0
                             ? [...formData.founder.curriculumTrajectoryItems]
                             : [
-                                'Advogado Estratégico',
-                                'Gestor Jurídico Patrimonial',
-                                'Gestor Jurídico Empresarial',
-                                'Palestrante e Coach Jurídico',
-                                'Procurador Municipal (20 Municípios no RS)',
-                                'Procurador do Banco do Brasil S/A',
-                                'Membro da Associação Nacional dos Gestores Ambientais',
-                                'Membro do Instituto dos Advogados do RS',
-                                'Presidente da Associação Brasileira do Meio Ambiente',
-                                'Assessor Jurídico da Assembleia Legislativa do RS',
-                                'Conselheiro do DMAE (Águas e Esgotos de POA)',
-                                'Diretor do Depto. de Direito Empresarial do IARGS',
-                                'Conselheiro do CONDECON POA (Defesa do Consumidor)',
-                                'Membro da 3ª Comissão de Ética e Disciplina da OABRS'
-                              ];
+                              'Advogado Estratégico',
+                              'Gestor Jurídico Patrimonial',
+                              'Gestor Jurídico Empresarial',
+                              'Palestrante e Coach Jurídico',
+                              'Procurador Municipal (20 Municípios no RS)',
+                              'Procurador do Banco do Brasil S/A',
+                              'Membro da Associação Nacional dos Gestores Ambientais',
+                              'Membro do Instituto dos Advogados do RS',
+                              'Presidente da Associação Brasileira do Meio Ambiente',
+                              'Assessor Jurídico da Assembleia Legislativa do RS',
+                              'Conselheiro do DMAE (Águas e Esgotos de POA)',
+                              'Diretor do Depto. de Direito Empresarial do IARGS',
+                              'Conselheiro do CONDECON POA (Defesa do Consumidor)',
+                              'Membro da 3ª Comissão de Ética e Disciplina da OABRS'
+                            ];
                           base[idx] = e.target.value;
                           setFormData({
                             ...formData,
@@ -3802,21 +3924,21 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                           const base = formData.founder.curriculumTrajectoryItems && formData.founder.curriculumTrajectoryItems.length > 0
                             ? formData.founder.curriculumTrajectoryItems
                             : [
-                                'Advogado Estratégico',
-                                'Gestor Jurídico Patrimonial',
-                                'Gestor Jurídico Empresarial',
-                                'Palestrante e Coach Jurídico',
-                                'Procurador Municipal (20 Municípios no RS)',
-                                'Procurador do Banco do Brasil S/A',
-                                'Membro da Associação Nacional dos Gestores Ambientais',
-                                'Membro do Instituto dos Advogados do RS',
-                                'Presidente da Associação Brasileira do Meio Ambiente',
-                                'Assessor Jurídico da Assembleia Legislativa do RS',
-                                'Conselheiro do DMAE (Águas e Esgotos de POA)',
-                                'Diretor do Depto. de Direito Empresarial do IARGS',
-                                'Conselheiro do CONDECON POA (Defesa do Consumidor)',
-                                'Membro da 3ª Comissão de Ética e Disciplina da OABRS'
-                              ];
+                              'Advogado Estratégico',
+                              'Gestor Jurídico Patrimonial',
+                              'Gestor Jurídico Empresarial',
+                              'Palestrante e Coach Jurídico',
+                              'Procurador Municipal (20 Municípios no RS)',
+                              'Procurador do Banco do Brasil S/A',
+                              'Membro da Associação Nacional dos Gestores Ambientais',
+                              'Membro do Instituto dos Advogados do RS',
+                              'Presidente da Associação Brasileira do Meio Ambiente',
+                              'Assessor Jurídico da Assembleia Legislativa do RS',
+                              'Conselheiro do DMAE (Águas e Esgotos de POA)',
+                              'Diretor do Depto. de Direito Empresarial do IARGS',
+                              'Conselheiro do CONDECON POA (Defesa do Consumidor)',
+                              'Membro da 3ª Comissão de Ética e Disciplina da OABRS'
+                            ];
                           const updated = base.filter((_, i) => i !== idx);
                           setFormData({
                             ...formData,
@@ -3931,15 +4053,15 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                             const base = formData.founder.curriculumBooksList && formData.founder.curriculumBooksList.length > 0
                               ? [...formData.founder.curriculumBooksList]
                               : [
-                                  'Planejamento Patrimonial 4.0 & o Alto Risco da Omissão',
-                                  'Holding Familiar e Imobiliária',
-                                  'Você tem Patrimônio e deseja protegê-lo juridicamente?',
-                                  'Os Sete Cuidados na Compra do Imóvel',
-                                  'Síndico Próspero: Administrando o Condomínio em Alta Performance',
-                                  'Mercado de Carbono: Construindo um Futuro Sustentável',
-                                  'LGPD: A Primeira Condenação no Brasil por Compartilhamento Ilegal de Dados',
-                                  'Como Resolver as Dívidas Bancárias em Tempos de COVID-19?'
-                                ];
+                                'Planejamento Patrimonial 4.0 & o Alto Risco da Omissão',
+                                'Holding Familiar e Imobiliária',
+                                'Você tem Patrimônio e deseja protegê-lo juridicamente?',
+                                'Os Sete Cuidados na Compra do Imóvel',
+                                'Síndico Próspero: Administrando o Condomínio em Alta Performance',
+                                'Mercado de Carbono: Construindo um Futuro Sustentável',
+                                'LGPD: A Primeira Condenação no Brasil por Compartilhamento Ilegal de Dados',
+                                'Como Resolver as Dívidas Bancárias em Tempos de COVID-19?'
+                              ];
                             base[idx] = e.target.value;
                             setFormData({
                               ...formData,
@@ -3954,15 +4076,15 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                             const base = formData.founder.curriculumBooksList && formData.founder.curriculumBooksList.length > 0
                               ? formData.founder.curriculumBooksList
                               : [
-                                  'Planejamento Patrimonial 4.0 & o Alto Risco da Omissão',
-                                  'Holding Familiar e Imobiliária',
-                                  'Você tem Patrimônio e deseja protegê-lo juridicamente?',
-                                  'Os Sete Cuidados na Compra do Imóvel',
-                                  'Síndico Próspero: Administrando o Condomínio em Alta Performance',
-                                  'Mercado de Carbono: Construindo um Futuro Sustentável',
-                                  'LGPD: A Primeira Condenação no Brasil por Compartilhamento Ilegal de Dados',
-                                  'Como Resolver as Dívidas Bancárias em Tempos de COVID-19?'
-                                ];
+                                'Planejamento Patrimonial 4.0 & o Alto Risco da Omissão',
+                                'Holding Familiar e Imobiliária',
+                                'Você tem Patrimônio e deseja protegê-lo juridicamente?',
+                                'Os Sete Cuidados na Compra do Imóvel',
+                                'Síndico Próspero: Administrando o Condomínio em Alta Performance',
+                                'Mercado de Carbono: Construindo um Futuro Sustentável',
+                                'LGPD: A Primeira Condenação no Brasil por Compartilhamento Ilegal de Dados',
+                                'Como Resolver as Dívidas Bancárias em Tempos de COVID-19?'
+                              ];
                             const updated = base.filter((_, i) => i !== idx);
                             setFormData({
                               ...formData,
@@ -4051,13 +4173,13 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                           const base = formData.founder.curriculumDocenciaItems && formData.founder.curriculumDocenciaItems.length > 0
                             ? [...formData.founder.curriculumDocenciaItems]
                             : [
-                                'Prof. da Faculdade de Direito da UNISINOS',
-                                'Prof. da Escola Superior de Estudos Jurídicos do IARGS',
-                                'Prof. da Escola Superior de Advocacia da OABRS',
-                                'Prof. do Centro de Estudos do Trabalho – CETRA',
-                                'Prof. da Faculdade de Direito das Faculdades Reunidas São Judas Tadeu',
-                                'Prof. da Academia Leão Ferreira'
-                              ];
+                              'Prof. da Faculdade de Direito da UNISINOS',
+                              'Prof. da Escola Superior de Estudos Jurídicos do IARGS',
+                              'Prof. da Escola Superior de Advocacia da OABRS',
+                              'Prof. do Centro de Estudos do Trabalho – CETRA',
+                              'Prof. da Faculdade de Direito das Faculdades Reunidas São Judas Tadeu',
+                              'Prof. da Academia Leão Ferreira'
+                            ];
                           base[idx] = e.target.value;
                           setFormData({
                             ...formData,
@@ -4072,13 +4194,13 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                           const base = formData.founder.curriculumDocenciaItems && formData.founder.curriculumDocenciaItems.length > 0
                             ? formData.founder.curriculumDocenciaItems
                             : [
-                                'Prof. da Faculdade de Direito da UNISINOS',
-                                'Prof. da Escola Superior de Estudos Jurídicos do IARGS',
-                                'Prof. da Escola Superior de Advocacia da OABRS',
-                                'Prof. do Centro de Estudos do Trabalho – CETRA',
-                                'Prof. da Faculdade de Direito das Faculdades Reunidas São Judas Tadeu',
-                                'Prof. da Academia Leão Ferreira'
-                              ];
+                              'Prof. da Faculdade de Direito da UNISINOS',
+                              'Prof. da Escola Superior de Estudos Jurídicos do IARGS',
+                              'Prof. da Escola Superior de Advocacia da OABRS',
+                              'Prof. do Centro de Estudos do Trabalho – CETRA',
+                              'Prof. da Faculdade de Direito das Faculdades Reunidas São Judas Tadeu',
+                              'Prof. da Academia Leão Ferreira'
+                            ];
                           const updated = base.filter((_, i) => i !== idx);
                           setFormData({
                             ...formData,
@@ -4152,8 +4274,8 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
               <RichTextarea
-                label="Parágrafo de Fechamento 1 (Itens 64 e 93)"
-                value={formData.founder?.curriculumClosingP1 ?? ''}
+                label="Parágrafo de Fechamento 1 (Itens 64, 93 e 121)"
+                value={formData.founder?.curriculumClosingP1 ?? 'Desde 1986, o Dr. Aldo Leão conduz a terceira geração da tradição jurídica centenária da ALDO LEÃO ADVOCACIA ESTRATÉGICA, unindo a sabedoria acumulada ao longo de mais de um século à inovação constante das ferramentas jurídicas contemporâneas.'}
                 onChange={(val) => setFormData({
                   ...formData,
                   founder: { ...(formData.founder || {}), curriculumClosingP1: val }
@@ -4161,8 +4283,8 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 rows={3}
               />
               <RichTextarea
-                label="Parágrafo de Fechamento 2 (Itens 64 e 93)"
-                value={formData.founder?.curriculumClosingP2 ?? ''}
+                label="Parágrafo de Fechamento 2 (Itens 64, 93 e 121)"
+                value={formData.founder?.curriculumClosingP2 ?? 'Atuando na Advocacia Estratégica desde 1986, assessora famílias, empresários e corporações em decisões de alta relevância patrimonial e societária, assegurando a blindagem legal, a eficiência sucessória e a perpetuação sustentável de legados empresariais.'}
                 onChange={(val) => setFormData({
                   ...formData,
                   founder: { ...(formData.founder || {}), curriculumClosingP2: val }
@@ -4503,17 +4625,28 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
             <div className="space-y-4">
               {(formData.excellenceSolutions || []).map((sol, idx) => (
                 <div key={sol.id || idx} className="p-4 rounded-xl bg-[#050B14] border border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#E5C158] uppercase">
                       Solução 0{idx + 1} · {sol.title}
                     </span>
-                    <button
-                      onClick={() => handleRemoveExcellenceSolution(idx)}
-                      className="text-red-400 hover:text-red-300 text-xs flex items-center gap-1 cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Remover</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {(sol.id === 'sol-gestao' || sol.title.toLowerCase().includes('gestão')) && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('gestao_juridica')}
+                          className="px-3 py-1 rounded-lg bg-gradient-to-r from-[#F6E27A] to-[#D4AF37] text-slate-950 text-[11px] font-black uppercase tracking-wider hover:brightness-110 transition-all cursor-pointer shadow-md"
+                        >
+                          ✏️ Editar Página Interna Completa (Gestão Jurídica 4.0)
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleRemoveExcellenceSolution(idx)}
+                        className="text-red-400 hover:text-red-300 text-xs flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remover</span>
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -4619,9 +4752,9 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               />
 
               <RichTextarea
-                label="Texto do Palestrante (Dr. Aldo Leão)"
+                label="Texto do Palestrante (Dr. Aldo Leão - Item 67)"
                 rows={2}
-                value={formData.academiaLeao?.speakerText || 'O Dr. Aldo Leão é presença marcante em congressos, seminários, mentorias, workshops, fóruns empresariais e imobiliários e palestras.'}
+                value={formData.academiaLeao?.speakerText || 'O Dr. Aldo Leão é presença marcante em congressos, seminários, mentorias, workshops e palestras.'}
                 onChange={(val) => setFormData({
                   ...formData,
                   academiaLeao: { ...(formData.academiaLeao || {}), speakerText: val }
@@ -6721,51 +6854,37 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
-                    Parágrafo 1 Oficial
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.publicationsSection?.paragraph1 || 'A produção de conhecimento jurídico faz parte da tradição centenária da ALDO LEÃO ADVOCACIA ESTRATÉGICA.'}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      publicationsSection: { ...(formData.publicationsSection || {}), paragraph1: e.target.value }
-                    })}
-                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white leading-relaxed font-light"
-                  />
-                </div>
+              <div className="space-y-3">
+                <RichTextarea
+                  label="Parágrafo 1 Oficial (Abaixo do Título Publicações Jurídicas - Item 123)"
+                  rows={2}
+                  value={formData.publicationsSection?.paragraph1 ?? 'A produção de conhecimento jurídico faz parte da tradição centenária da ALDO LEÃO ADVOCACIA ESTRATÉGICA.'}
+                  onChange={(val) => setFormData({
+                    ...formData,
+                    publicationsSection: { ...(formData.publicationsSection || {}), paragraph1: val }
+                  })}
+                  hint="Suporta formatação completa com Negrito, Dourado e alinhamento."
+                />
 
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
-                    Parágrafo 2 Oficial
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.publicationsSection?.paragraph2 || 'Aqui você encontra as notícias importantes e os artigos jurídicos de especialistas em linguagem clara e acessível.'}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      publicationsSection: { ...(formData.publicationsSection || {}), paragraph2: e.target.value }
-                    })}
-                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white leading-relaxed font-light"
-                  />
-                </div>
+                <RichTextarea
+                  label="Parágrafo 2 Oficial (Abaixo do Título Publicações Jurídicas - Item 123)"
+                  rows={2}
+                  value={formData.publicationsSection?.paragraph2 ?? 'Aqui você encontra as notícias importantes e os artigos jurídicos de especialistas em linguagem clara e acessível.'}
+                  onChange={(val) => setFormData({
+                    ...formData,
+                    publicationsSection: { ...(formData.publicationsSection || {}), paragraph2: val }
+                  })}
+                />
 
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
-                    Parágrafo 3 Oficial
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={formData.publicationsSection?.paragraph3 || 'Nosso compromisso é compartilhar o conhecimento especializado para que você fique atualizado com as novas tendências do cenário jurídico nacional, que impactam a sua vida e o seu legado.'}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      publicationsSection: { ...(formData.publicationsSection || {}), paragraph3: e.target.value }
-                    })}
-                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white leading-relaxed font-light"
-                  />
-                </div>
+                <RichTextarea
+                  label="Parágrafo 3 Oficial (Abaixo do Título Publicações Jurídicas - Item 123)"
+                  rows={2}
+                  value={formData.publicationsSection?.paragraph3 ?? 'Nosso compromisso é compartilhar o conhecimento especializado para que você fique atualizado com as novas tendências do cenário jurídico nacional, que impactam a sua vida e o seu legado.'}
+                  onChange={(val) => setFormData({
+                    ...formData,
+                    publicationsSection: { ...(formData.publicationsSection || {}), paragraph3: val }
+                  })}
+                />
               </div>
             </div>
 
@@ -7818,16 +7937,67 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
           </div>
         )}
 
-        {/* TAB 12: CONTATO & TELEFONES */}
+        {/* TAB 12: CONTATO & TELEFONES (Item 123: Totalmente Editável e Sem Códigos HTML Aparentes) */}
         {activeTab === 'contact' && (
           <div className="bg-[#071122] rounded-xl border border-[#D4AF37]/25 p-6 sm:p-8 space-y-6">
             <div className="border-b border-slate-800 pb-3">
               <h3 className="font-cinzel text-base font-bold text-white">
-                Página 11 · Canais de Comunicação, WhatsApp Oficial & Localização
+                Página 11 · Contato, Canais de Relacionamento, WhatsApp Oficial & Boxes (Item 123)
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Altere o número de WhatsApp que recebe mensagens de todo o site, telefones e e-mails.
+                Edite o cabeçalho da página Contato, o texto abaixo do título, o número oficial de WhatsApp, os 4 boxes de atendimento e os textos institucionais do rodapé.
               </p>
+            </div>
+
+            {/* Cabeçalho da Página Contato e Texto Abaixo do Título (Item 123) */}
+            <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
+              <h4 className="font-cinzel text-xs font-bold text-[#E5C158] uppercase tracking-wider">
+                Cabeçalho da Página Contato & Texto Abaixo do Título (Item 123)
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-[#F6E27A] font-semibold mb-1">
+                    Frase Dourada Acima do Título (Kicker)
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contact.sectionKicker || 'ATENDIMENTO DIGITAL EM TODO O BRASIL'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      contact: { ...formData.contact, sectionKicker: e.target.value }
+                    })}
+                    className="w-full p-2.5 rounded-lg bg-[#050B14] border border-[#D4AF37]/50 text-xs text-[#F6E27A] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
+                    Título Principal da Página
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contact.sectionTitle || 'CONTATO'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      contact: { ...formData.contact, sectionTitle: e.target.value }
+                    })}
+                    className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white font-bold"
+                  />
+                </div>
+              </div>
+
+              <RichTextarea
+                label="Texto Abaixo do Título CONTATO (Item 123: 'Escolha o canal de relacionamento...')"
+                rows={3}
+                value={
+                  formData.contact.introGold ||
+                  'Escolha o canal de relacionamento com a ALDO LEÃO ADVOCACIA ESTRATÉGICA da sua preferência, para o seu atendimento digital em todo o território nacional.'
+                }
+                onChange={(val) => setFormData({
+                  ...formData,
+                  contact: { ...formData.contact, introGold: val }
+                })}
+                hint="Suporta formatação completa com Negrito, Dourado e alinhamento sem exibir códigos."
+              />
             </div>
 
             {/* WhatsApp Oficial Principal */}
@@ -7851,11 +8021,11 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               </p>
             </div>
 
-            {/* Box 1: Atendimento Virtual */}
+            {/* Box 1: ATENDIMENTO VIRTUAL BRASIL (Item 123) */}
             <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
               <h4 className="font-cinzel text-xs font-bold text-[#E5C158] uppercase tracking-wider flex items-center gap-2">
                 <Scale className="w-4 h-4 text-[#F6E27A]" />
-                <span>Box 1 · Atendimento Virtual Brasil</span>
+                <span>Box 1 · Atendimento Virtual Brasil (Item 123)</span>
               </h4>
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
@@ -7868,52 +8038,49 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                     ...formData,
                     contact: { ...formData.contact, boxVirtualTitle: e.target.value }
                   })}
-                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white"
+                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white font-bold"
                 />
               </div>
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
-                  Texto de Atendimento Virtual (Horários e Dias)
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.contact.boxVirtualText || 'Nosso atendimento em todo o território nacional é feito com hora marcada, mediante prévio agendamento pelo WhatsApp, de 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.'}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    contact: { ...formData.contact, boxVirtualText: e.target.value }
-                  })}
-                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white"
-                />
-              </div>
+              <RichTextarea
+                label="Texto do Box 1 (Horários e Agendamento Virtual)"
+                rows={3}
+                value={
+                  formData.contact.boxVirtualText ||
+                  'Nosso atendimento em todo o território nacional é feito com hora marcada, mediante prévio agendamento pelo WhatsApp, de 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.'
+                }
+                onChange={(val) => setFormData({
+                  ...formData,
+                  contact: { ...formData.contact, boxVirtualText: val }
+                })}
+                hint="Edite livremente com Negrito e Dourado. Qualquer código corrompido antigo é limpo automaticamente."
+              />
             </div>
 
-            {/* Box 2: Escritório Central */}
+            {/* Box 2: ESCRITÓRIO DIGITAL BRASIL - PORTO ALEGRE/RS (Item 123) */}
             <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
               <h4 className="font-cinzel text-xs font-bold text-[#E5C158] uppercase tracking-wider flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[#F6E27A]" />
-                <span>Box 2 · Escritório Central (Porto Alegre / RS)</span>
+                <Scale className="w-4 h-4 text-[#F6E27A]" />
+                <span>Box 2 · Escritório Digital Brasil — Porto Alegre/RS (Item 123)</span>
               </h4>
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
-                  Endereço do Escritório Central
-                </label>
-                <input
-                  type="text"
-                  value={formData.contact.addressPortoAlegre || 'Av. Cel. Lucas de Oliveira, 1255/502, Bairro Bela Vista, CEP 90440-011, Porto Alegre - RS'}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    contact: { ...formData.contact, addressPortoAlegre: e.target.value }
-                  })}
-                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white"
-                />
-              </div>
+              <RichTextarea
+                label="Endereço Oficial (Porto Alegre/RS)"
+                rows={2}
+                value={
+                  formData.contact.addressPortoAlegre ||
+                  'Av. Cel. Lucas de Oliveira, 1255/502, Bairro Bela Vista, CEP 90440-011, Porto Alegre - RS'
+                }
+                onChange={(val) => setFormData({
+                  ...formData,
+                  contact: { ...formData.contact, addressPortoAlegre: val }
+                })}
+              />
             </div>
 
             {/* Box 3: TELEFONES (Totalmente Editável) */}
             <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
               <h4 className="font-cinzel text-xs font-bold text-[#E5C158] uppercase tracking-wider flex items-center gap-2">
                 <Phone className="w-4 h-4 text-[#F6E27A]" />
-                <span>Box 3 · Telefones de Atendimento</span>
+                <span>Box 3 · Telefones de Atendimento (Item 123)</span>
               </h4>
 
               <div>
@@ -7975,24 +8142,19 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
-                  Texto Explicativo Abaixo dos Telefones
-                </label>
-                <input
-                  type="text"
-                  value={formData.contact.phonesBoxSubtitle || 'Fale com o Escritório Jurídico mais antigo do Brasil, pelos telefones:'}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    contact: { ...formData.contact, phonesBoxSubtitle: e.target.value }
-                  })}
-                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white"
-                />
-              </div>
+              <RichTextarea
+                label="Texto Instrução / Subtítulo do Box de Telefones"
+                rows={2}
+                value={formData.contact.phonesBoxSubtitle || 'Fale com o Escritório Jurídico mais antigo do Brasil, pelos telefones:'}
+                onChange={(val) => setFormData({
+                  ...formData,
+                  contact: { ...formData.contact, phonesBoxSubtitle: val }
+                })}
+              />
 
               <div>
                 <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
-                  Texto do Botão de WhatsApp (Box de Telefones)
+                  Texto do Botão WhatsApp do Box 3
                 </label>
                 <input
                   type="text"
@@ -8001,16 +8163,16 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                     ...formData,
                     contact: { ...formData.contact, phonesCtaText: e.target.value }
                   })}
-                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white"
+                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white font-bold"
                 />
               </div>
             </div>
 
-            {/* Box 4: E-MAILS (Totalmente Editável) */}
+            {/* Box 4: E-MAILS INSTITUCIONAIS (Totalmente Editável) */}
             <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
               <h4 className="font-cinzel text-xs font-bold text-[#E5C158] uppercase tracking-wider flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#F6E27A]" />
-                <span>Box 4 · E-mails de Contato</span>
+                <span>Box 4 · E-mails Institucionais (Item 123)</span>
               </h4>
 
               <div>
@@ -8031,7 +8193,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
-                    E-mail Principal / Geral
+                    E-mail Principal / Geral (Dr. Aldo Leão)
                   </label>
                   <input
                     type="email"
@@ -8092,20 +8254,15 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
-                  Texto do Rodapé do Box de E-mails
-                </label>
-                <input
-                  type="text"
-                  value={formData.contact.emailsBoxFooter || 'Entre em contato enviando um e-mail, para o setor que deseja atendimento'}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    contact: { ...formData.contact, emailsBoxFooter: e.target.value }
-                  })}
-                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white"
-                />
-              </div>
+              <RichTextarea
+                label="Texto do Rodapé do Box de E-mails"
+                rows={2}
+                value={formData.contact.emailsBoxFooter || 'Entre em contato enviando um e-mail, para o setor que deseja atendimento'}
+                onChange={(val) => setFormData({
+                  ...formData,
+                  contact: { ...formData.contact, emailsBoxFooter: val }
+                })}
+              />
             </div>
 
             {/* Textos Institucionais do Rodapé da Página Contato (Itens Solicitados pelo Dr. Aldo) */}
@@ -8158,35 +8315,25 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               </p>
             </div>
 
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1.5">
-                Texto Institucional do Rodapé — Parágrafo 1
-              </label>
-              <textarea
-                rows={3}
-                value={formData.footer?.institutionalParagraph1 || 'A história da Aldo Leão Advocacia Estratégica começou em 1908 e atravessa mais de um século de dedicação ao Direito, preservando valores éticos, excelência técnica e compromisso permanente com a proteção dos interesses de seus clientes.'}
-                onChange={(e) => setFormData({
-                  ...formData,
-                  footer: { ...(formData.footer || {}), institutionalParagraph1: e.target.value }
-                })}
-                className="w-full p-3 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white leading-relaxed"
-              />
-            </div>
+            <RichTextarea
+              label="Rodapé Contato · Parágrafo 1 (História e Tradição Desde 1908)"
+              rows={3}
+              value={formData.contact.footerParagraph1 || 'A história da <strong class="text-[#F6E27A] font-bold">Aldo Leão Advocacia Estratégica</strong> começou em 1908 e perpassa Três Gerações de Excelência Jurídica, preservando os valores éticos, primazia técnica e o compromisso permanente com a proteção jurídica dos interesses de seus clientes.'}
+              onChange={(val) => setFormData({
+                ...formData,
+                contact: { ...formData.contact, footerParagraph1: val }
+              })}
+            />
 
-            <div>
-              <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1.5">
-                Texto Institucional do Rodapé — Parágrafo 2
-              </label>
-              <textarea
-                rows={3}
-                value={formData.footer?.institutionalParagraph2 || 'Desde 1986, esse legado jurídico centenário é representado pela terceira geração da família, unindo tradição jurídica, inovação e inteligência estratégica para oferecer soluções jurídicas de alta performance.'}
-                onChange={(e) => setFormData({
-                  ...formData,
-                  footer: { ...(formData.footer || {}), institutionalParagraph2: e.target.value }
-                })}
-                className="w-full p-3 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white leading-relaxed"
-              />
-            </div>
+            <RichTextarea
+              label="Rodapé Contato · Parágrafo 2 (Terceira Geração Desde 1986)"
+              rows={3}
+              value={formData.contact.footerParagraph2 || 'Desde 1986, esse legado jurídico familiar centenário é representado pela terceira geração, tendo o Dr. Aldo Leão implementado a Advocacia Estratégica, unindo tradição jurídica, inovação e inteligência estratégica para oferecer soluções jurídicas avançadas e de alta performance.'}
+              onChange={(val) => setFormData({
+                ...formData,
+                contact: { ...formData.contact, footerParagraph2: val }
+              })}
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -8222,265 +8369,281 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
           </div>
         )}
 
-        {/* TAB 14: CENTRAL DE TODAS AS IMAGENS DO SITE */}
-                  {activeTab === 'all_images' && (
-                    <div className="bg-[#071122] rounded-xl border border-[#D4AF37]/35 p-6 sm:p-8 space-y-6">
-                      <div className="border-b border-slate-800 pb-4">
-                        <h3 className="font-cinzel text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                          <ImageIcon className="w-5 h-5 text-[#F6E27A]" />
-                          <span>14. Central de Todas as Imagens & Fotos do Portal</span>
-                        </h3>
-                        <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                          Aqui você tem visão panorâmica e controle total sobre <strong>todas as imagens, fotos e capas de livros de todas as seções do site</strong>. Clique em <strong>"Carregar do Computador / Celular"</strong> para selecionar qualquer arquivo ou cole o link/URL.
-                        </p>
-                      </div>
+                    {/* TAB 14: CENTRAL DE TODAS AS IMAGENS DO SITE */}
+                    {activeTab === 'all_images' && (
+                      <div className="bg-[#071122] rounded-xl border border-[#D4AF37]/35 p-6 sm:p-8 space-y-6">
+                        <div className="border-b border-slate-800 pb-4">
+                          <h3 className="font-cinzel text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <ImageIcon className="w-5 h-5 text-[#F6E27A]" />
+                            <span>14. Central de Todas as Imagens & Fotos do Portal</span>
+                          </h3>
+                          <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Aqui você tem visão panorâmica e controle total sobre <strong>todas as imagens, fotos e capas de livros de todas as seções do site</strong>. Clique em <strong>"Carregar do Computador / Celular"</strong> para selecionar qualquer arquivo ou cole o link/URL.
+                          </p>
+                        </div>
 
-                      <div className="space-y-6">
-                        {/* 1. Logomarca Oficial */}
-                        <ImageUploadField
-                          label="1. Logomarca Oficial (Leão Dourado / Símbolo do Topo e Rodapé)"
-                          description="Exibida na barra de navegação no topo, nas seções e no rodapé do portal."
-                          currentValue={formData.navbar?.logoImageUrl}
-                          defaultValue="/img/logo-symbol.png"
-                          aspectRatio="square"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            navbar: { ...(formData.navbar || {}), logoImageUrl: newUrl }
-                          })}
-                        />
+                        <div className="space-y-6">
+                          {/* 1. Logomarca Oficial */}
+                          <ImageUploadField
+                            label="1. Logomarca Oficial (Leão Dourado / Símbolo do Topo e Rodapé)"
+                            description="Exibida na barra de navegação no topo, nas seções e no rodapé do portal."
+                            currentValue={formData.navbar?.logoImageUrl}
+                            defaultValue="/img/logo-symbol.png"
+                            aspectRatio="square"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              navbar: { ...(formData.navbar || {}), logoImageUrl: newUrl }
+                            })}
+                          />
 
-                        {/* 2. Slide 1 Desktop */}
-                        <ImageUploadField
-                          label="2. Slide 1 - Imagem Principal Tradição Jurídica Centenária (Computador / Desktop)"
-                          description="Foto de abertura em alta resolução exibida no primeiro slide em telas de computador."
-                          currentValue={formData.hero.heroImageUrl}
-                          defaultValue="/img/hero-advocacia-bg.jpg"
-                          aspectRatio="video"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            hero: { ...formData.hero, heroImageUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Imagem Atual com Estátuas', url: '/img/hero-advocacia-bg.jpg' },
-                            { label: 'Versão Otimizada Mobile', url: '/img/hero-advocacia-bg-mobile.jpg' },
-                          ]}
-                        />
+                          {/* 2. Slide 1 Desktop */}
+                          <ImageUploadField
+                            label="2. Slide 1 - Imagem Principal Tradição Jurídica Centenária (Computador / Desktop)"
+                            description="Foto de abertura em alta resolução exibida no primeiro slide em telas de computador."
+                            currentValue={formData.hero.heroImageUrl}
+                            defaultValue="/img/hero-advocacia-bg.jpg"
+                            aspectRatio="video"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              hero: { ...formData.hero, heroImageUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Imagem Atual com Estátuas', url: '/img/hero-advocacia-bg.jpg' },
+                              { label: 'Versão Otimizada Mobile', url: '/img/hero-advocacia-bg-mobile.jpg' },
+                            ]}
+                          />
 
-                        {/* 3. Slide 1 Mobile */}
-                        <ImageUploadField
-                          label="3. Slide 1 - Imagem Tradição Jurídica Centenária (Smartphones / Celular)"
-                          description="Versão enquadrada perfeitamente na vertical para celulares (sem cortar as estátuas da justiça)."
-                          currentValue={formData.hero.heroImageMobileUrl}
-                          defaultValue="/img/hero-advocacia-bg-mobile.jpg"
-                          aspectRatio="portrait"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            hero: { ...formData.hero, heroImageMobileUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Versão Otimizada Mobile', url: '/img/hero-advocacia-bg-mobile.jpg' },
-                            { label: 'Versão Desktop', url: '/img/hero-advocacia-bg.jpg' },
-                          ]}
-                        />
+                          {/* 3. Slide 1 Mobile */}
+                          <ImageUploadField
+                            label="3. Slide 1 - Imagem Tradição Jurídica Centenária (Smartphones / Celular)"
+                            description="Versão enquadrada perfeitamente na vertical para celulares (sem cortar as estátuas da justiça)."
+                            currentValue={formData.hero.heroImageMobileUrl}
+                            defaultValue="/img/hero-advocacia-bg-mobile.jpg"
+                            aspectRatio="portrait"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              hero: { ...formData.hero, heroImageMobileUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Versão Otimizada Mobile', url: '/img/hero-advocacia-bg-mobile.jpg' },
+                              { label: 'Versão Desktop', url: '/img/hero-advocacia-bg.jpg' },
+                            ]}
+                          />
 
-                        {/* 4. Slide 2 Desktop */}
-                        <ImageUploadField
-                          label="4. Slide 2 - Imagem Holding Familiar & Planejamento 4.0 (Computador / Desktop)"
-                          description="Foto oficial aprovada com a família em frente ao edifício e carro BMW dourado."
-                          currentValue={formData.hero.heroSlide2ImageUrl}
-                          defaultValue="/img/holding-familiar-1.jpg"
-                          aspectRatio="video"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            hero: { ...formData.hero, heroSlide2ImageUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
-                          ]}
-                        />
+                          {/* 4. Slide 2 Desktop */}
+                          <ImageUploadField
+                            label="4. Slide 2 - Imagem Holding Familiar & Planejamento 4.0 (Computador / Desktop)"
+                            description="Foto oficial aprovada com a família em frente ao edifício e carro BMW dourado."
+                            currentValue={formData.hero.heroSlide2ImageUrl}
+                            defaultValue="/img/holding-familiar-1.jpg"
+                            aspectRatio="video"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              hero: { ...formData.hero, heroSlide2ImageUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
+                            ]}
+                          />
 
-                        {/* 5. Slide 2 Mobile */}
-                        <ImageUploadField
-                          label="5. Slide 2 - Imagem Holding Familiar (Smartphones / Celular)"
-                          description="Foto otimizada para celulares no slide 2 de Planejamento Patrimonial 4.0."
-                          currentValue={formData.hero.heroSlide2ImageMobileUrl}
-                          defaultValue="/img/holding-familiar-1.jpg"
-                          aspectRatio="portrait"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            hero: { ...formData.hero, heroSlide2ImageMobileUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
-                          ]}
-                        />
+                          {/* 5. Slide 2 Mobile */}
+                          <ImageUploadField
+                            label="5. Slide 2 - Imagem Holding Familiar (Smartphones / Celular)"
+                            description="Foto otimizada para celulares no slide 2 de Planejamento Patrimonial 4.0."
+                            currentValue={formData.hero.heroSlide2ImageMobileUrl}
+                            defaultValue="/img/holding-familiar-1.jpg"
+                            aspectRatio="portrait"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              hero: { ...formData.hero, heroSlide2ImageMobileUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
+                            ]}
+                          />
 
-                        {/* 6. Card Estruturação Holding BMW */}
-                        <ImageUploadField
-                          label="6. Foto do Card de Estruturação & Proteção Patrimonial (Página 9)"
-                          description="Foto em destaque no card central com badge 'ESTRUTURAÇÃO & PROTEÇÃO' na seção Planejamento Patrimonial 4.0."
-                          currentValue={formData.holdingFamiliar?.cardImageUrl}
-                          defaultValue="/img/holding-familiar-1.jpg"
-                          aspectRatio="video"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            holdingFamiliar: { ...(formData.holdingFamiliar || {}), cardImageUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
-                          ]}
-                        />
+                          {/* 5B. Imagem do Box do Slide 2 Acima de "O Planejamento 4.0 evita a perda patrimonial..." (Item 119) */}
+                          <ImageUploadField
+                            label="5B. Slide 2 - Imagem do Box Acima de 'O Planejamento 4.0 evita a perda patrimonial...' (Item 119)"
+                            description="Foto exibida dentro do box na coluna direita do Slide 2, logo acima de 'O PLANEJAMENTO 4.0 EVITA A PERDA PATRIMONIAL...'."
+                            currentValue={formData.slide2?.photoCardImageUrl}
+                            defaultValue="/img/holding-familiar-1.jpg"
+                            aspectRatio="video"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              slide2: { ...(formData.slide2 || {}), photoCardImageUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
+                            ]}
+                          />
 
-                        {/* 7. Mapa de Presença Nacional Digital */}
-                        <ImageUploadField
-                          label="7. Mapa da Presença Nacional Digital (Página 3)"
-                          description="Mapa do Brasil com os estados e capitais atendidas pelo escritório digital."
-                          currentValue={formData.nationalPresence?.mapImageUrl}
-                          defaultValue="/presencadigital.jpeg"
-                          aspectRatio="auto"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            nationalPresence: { ...(formData.nationalPresence || {}), mapImageUrl: newUrl }
-                          })}
-                        />
+                          {/* 6. Card Estruturação Holding BMW */}
+                          <ImageUploadField
+                            label="6. Foto do Card de Estruturação & Proteção Patrimonial (Página 9)"
+                            description="Foto em destaque no card central com badge 'ESTRUTURAÇÃO & PROTEÇÃO' na seção Planejamento Patrimonial 4.0."
+                            currentValue={formData.holdingFamiliar?.cardImageUrl}
+                            defaultValue="/img/holding-familiar-1.jpg"
+                            aspectRatio="video"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              holdingFamiliar: { ...(formData.holdingFamiliar || {}), cardImageUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Família & BMW Dourada (Oficial)', url: '/img/holding-familiar-1.jpg' },
+                            ]}
+                          />
 
-                        {/* 8. Retrato Oficial do Dr. Aldo Leão */}
-                        <ImageUploadField
-                          label="8. Retrato Principal do Dr. Aldo Leão (Head Jurídico · 40 Anos)"
-                          description="Foto principal do Dr. Aldo Leão na seção Head Jurídico e apresentações institucionais."
-                          currentValue={formData.founder.photoUrl}
-                          defaultValue="/img/dr-aldo-portrait.jpg"
-                          aspectRatio="portrait"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            founder: { ...formData.founder, photoUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Retrato Formal', url: '/img/dr-aldo-portrait.jpg' },
-                            { label: 'Dr. Aldo Forense', url: '/img/dr-aldo-1.jpg' },
-                            { label: 'Ambiente Executivo', url: '/img/dr-aldo-2.jpg' },
-                            { label: 'Consultoria Estratégica', url: '/img/dr-aldo-3.jpg' },
-                            { label: 'Gabinete & Biblioteca', url: '/img/dr-aldo-4.jpg' },
-                            { label: 'Alta Definição', url: '/img/dr-aldo-foco.jpg' },
-                          ]}
-                        />
+                          {/* 7. Mapa de Presença Nacional Digital */}
+                          <ImageUploadField
+                            label="7. Mapa da Presença Nacional Digital (Página 3)"
+                            description="Mapa do Brasil com os estados e capitais atendidas pelo escritório digital."
+                            currentValue={formData.nationalPresence?.mapImageUrl}
+                            defaultValue="/presencadigital.jpeg"
+                            aspectRatio="auto"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              nationalPresence: { ...(formData.nationalPresence || {}), mapImageUrl: newUrl }
+                            })}
+                          />
 
-                        {/* 9. Foto Secundária Reunião / Gabinete */}
-                        <ImageUploadField
-                          label="9. Foto Secundária do Dr. Aldo Leão (Ambiente Executivo / Reunião)"
-                          description="Foto de apoio do Dr. Aldo Leão em reunião estratégica com clientes."
-                          currentValue={formData.founder.secondaryPhotoUrl}
-                          defaultValue="/img/dr-aldo-2.jpg"
-                          aspectRatio="video"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            founder: { ...formData.founder, secondaryPhotoUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Ambiente Executivo', url: '/img/dr-aldo-2.jpg' },
-                            { label: 'Consultoria Estratégica', url: '/img/dr-aldo-3.jpg' },
-                            { label: 'Gabinete & Biblioteca', url: '/img/dr-aldo-4.jpg' },
-                            { label: 'Dr. Aldo Forense', url: '/img/dr-aldo-1.jpg' },
-                          ]}
-                        />
+                          {/* 8. Retrato Oficial do Dr. Aldo Leão */}
+                          <ImageUploadField
+                            label="8. Retrato Principal do Dr. Aldo Leão (Head Jurídico · 40 Anos)"
+                            description="Foto principal do Dr. Aldo Leão na seção Head Jurídico e apresentações institucionais."
+                            currentValue={formData.founder.photoUrl}
+                            defaultValue="/img/dr-aldo-portrait.jpg"
+                            aspectRatio="portrait"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              founder: { ...formData.founder, photoUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Retrato Formal', url: '/img/dr-aldo-portrait.jpg' },
+                              { label: 'Dr. Aldo Forense', url: '/img/dr-aldo-1.jpg' },
+                              { label: 'Ambiente Executivo', url: '/img/dr-aldo-2.jpg' },
+                              { label: 'Consultoria Estratégica', url: '/img/dr-aldo-3.jpg' },
+                              { label: 'Gabinete & Biblioteca', url: '/img/dr-aldo-4.jpg' },
+                              { label: 'Alta Definição', url: '/img/dr-aldo-foco.jpg' },
+                            ]}
+                          />
 
-                        {/* 10. Imagem de Fundo do CTA de Consulta Digital */}
-                        <ImageUploadField
-                          label="10. Imagem de Fundo do CTA Agende Sua Consulta Digital (Página 8)"
-                          description="Plano de fundo ou ilustração do bloco de agendamento online de consulta."
-                          currentValue={formData.digitalConsultation?.bgImageUrl}
-                          defaultValue=""
-                          aspectRatio="video"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            digitalConsultation: { ...(formData.digitalConsultation || {}), bgImageUrl: newUrl }
-                          })}
-                        />
+                          {/* 9. Foto Secundária Reunião / Gabinete */}
+                          <ImageUploadField
+                            label="9. Foto Secundária do Dr. Aldo Leão (Ambiente Executivo / Reunião)"
+                            description="Foto de apoio do Dr. Aldo Leão em reunião estratégica com clientes."
+                            currentValue={formData.founder.secondaryPhotoUrl}
+                            defaultValue="/img/dr-aldo-2.jpg"
+                            aspectRatio="video"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              founder: { ...formData.founder, secondaryPhotoUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Ambiente Executivo', url: '/img/dr-aldo-2.jpg' },
+                              { label: 'Consultoria Estratégica', url: '/img/dr-aldo-3.jpg' },
+                              { label: 'Gabinete & Biblioteca', url: '/img/dr-aldo-4.jpg' },
+                              { label: 'Dr. Aldo Forense', url: '/img/dr-aldo-1.jpg' },
+                            ]}
+                          />
 
-                        {/* 11. Selo Oficial de 40 Anos de Advocacia */}
-                        <ImageUploadField
-                          label="11. Selo Comemorativo de 40 Anos de Advocacia (1986–2026)"
-                          description="Chancela e selo oficial de 40 Anos de Advocacia exibido na página O Legado Centenário e na seção do Selo."
-                          currentValue={formData.centennialLegacy?.sealImageUrl}
-                          defaultValue="/img/selo-40-anos.png"
-                          aspectRatio="square"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            centennialLegacy: { ...(formData.centennialLegacy || {}), sealImageUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Selo 40 Anos (PNG Transparente)', url: '/img/selo-40-anos.png' },
-                            { label: 'Selo Dourado Oficial', url: '/img/selode40anos.jpg.jpeg' },
-                          ]}
-                        />
+                          {/* 10. Imagem de Fundo do CTA de Consulta Digital */}
+                          <ImageUploadField
+                            label="10. Imagem de Fundo do CTA Agende Sua Consulta Digital (Página 8)"
+                            description="Plano de fundo ou ilustração do bloco de agendamento online de consulta."
+                            currentValue={formData.digitalConsultation?.bgImageUrl}
+                            defaultValue=""
+                            aspectRatio="video"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              digitalConsultation: { ...(formData.digitalConsultation || {}), bgImageUrl: newUrl }
+                            })}
+                          />
 
-                        {/* 12. Assinatura Oficial do Dr. Aldo Leão */}
-                        <ImageUploadField
-                          label="12. Assinatura do Dr. Aldo Leão (Dourada / Transparente)"
-                          description="Assinatura manuscrita oficial exibida na página Head Jurídico e no final da linha do tempo do Legado Centenário."
-                          currentValue={formData.founder?.signatureImageUrl || formData.centennialLegacy?.signatureImageUrl}
-                          defaultValue="/img/assinatura-gold.png"
-                          aspectRatio="auto"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            founder: { ...formData.founder, signatureImageUrl: newUrl },
-                            centennialLegacy: { ...(formData.centennialLegacy || {}), signatureImageUrl: newUrl }
-                          })}
-                          presetOptions={[
-                            { label: 'Assinatura Dourada Oficial', url: '/img/assinatura-gold.png' },
-                            { label: 'Assinatura Original', url: '/img/assinatura.png' },
-                          ]}
-                        />
+                          {/* 11. Selo Oficial de 40 Anos de Advocacia */}
+                          <ImageUploadField
+                            label="11. Selo Comemorativo de 40 Anos de Advocacia (1986–2026)"
+                            description="Chancela e selo oficial de 40 Anos de Advocacia exibido na página O Legado Centenário e na seção do Selo."
+                            currentValue={formData.centennialLegacy?.sealImageUrl}
+                            defaultValue="/img/selo-40-anos.png"
+                            aspectRatio="square"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              centennialLegacy: { ...(formData.centennialLegacy || {}), sealImageUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Selo 40 Anos (PNG Transparente)', url: '/img/selo-40-anos.png' },
+                              { label: 'Selo Dourado Oficial', url: '/img/selode40anos.jpg.jpeg' },
+                            ]}
+                          />
 
-                        {/* 13. Foto da Palestra / Conferência Presencial */}
-                        <ImageUploadField
-                          label="13. Foto da Palestra Presencial (Academia Leão Ferreira)"
-                          description="Foto exibida na seção Academia Leão Ferreira com o Dr. Aldo Leão ministrando a palestra magna 'Planejamento Patrimonial 4.0 & O Alto Custo da Omissão'."
-                          currentValue={formData.academiaLeao?.lecturePhotoUrl}
-                          defaultValue="/img/palestra-1.jpg"
-                          aspectRatio="video"
-                          onChange={(newUrl) => setFormData({
-                            ...formData,
-                            academiaLeao: { ...(formData.academiaLeao || {}), lecturePhotoUrl: newUrl }
-                          })}
-                        />
+                          {/* 12. Assinatura Oficial do Dr. Aldo Leão */}
+                          <ImageUploadField
+                            label="12. Assinatura do Dr. Aldo Leão (Dourada / Transparente)"
+                            description="Assinatura manuscrita oficial exibida na página Head Jurídico e no final da linha do tempo do Legado Centenário."
+                            currentValue={formData.founder?.signatureImageUrl || formData.centennialLegacy?.signatureImageUrl}
+                            defaultValue="/img/assinatura-gold.png"
+                            aspectRatio="auto"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              founder: { ...formData.founder, signatureImageUrl: newUrl },
+                              centennialLegacy: { ...(formData.centennialLegacy || {}), signatureImageUrl: newUrl }
+                            })}
+                            presetOptions={[
+                              { label: 'Assinatura Dourada Oficial', url: '/img/assinatura-gold.png' },
+                              { label: 'Assinatura Original', url: '/img/assinatura.png' },
+                            ]}
+                          />
 
-                        {/* 14. Capas dos 8 Livros Digitais */}
-                        <div className="p-4 sm:p-5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-4">
-                          <div>
-                            <h4 className="text-xs uppercase font-bold text-[#F6E27A] tracking-wider flex items-center gap-2">
-                              <BookOpen className="w-4 h-4 text-[#F6E27A]" />
-                              <span>14. Capas dos 8 Livros Digitais Publicados (Acervo Completo)</span>
-                            </h4>
-                            <p className="text-[11px] text-slate-300 mt-0.5">
-                              Faça o upload ou altere a imagem da capa de cada uma das 8 obras digitais disponíveis para download gratuito.
-                            </p>
-                          </div>
+                          {/* 13. Foto da Palestra / Conferência Presencial */}
+                          <ImageUploadField
+                            label="13. Foto da Palestra Presencial (Academia Leão Ferreira)"
+                            description="Foto exibida na seção Academia Leão Ferreira com o Dr. Aldo Leão ministrando a palestra magna 'Planejamento Patrimonial 4.0 & O Alto Custo da Omissão'."
+                            currentValue={formData.academiaLeao?.lecturePhotoUrl}
+                            defaultValue="/img/palestra-1.jpg"
+                            aspectRatio="video"
+                            onChange={(newUrl) => setFormData({
+                              ...formData,
+                              academiaLeao: { ...(formData.academiaLeao || {}), lecturePhotoUrl: newUrl }
+                            })}
+                          />
 
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {(formData.digitalBooks || []).map((book, idx) => (
-                              <div key={book.id || idx} className="p-3.5 rounded-lg bg-[#071122] border border-slate-800 space-y-2">
-                                <span className="text-xs font-bold text-[#E5C158] block truncate">
-                                  Livro #{idx + 1} · {book.title}
-                                </span>
-                                <ImageUploadField
-                                  label={`Capa do Livro #${idx + 1}`}
-                                  currentValue={book.coverImage}
-                                  aspectRatio="video"
-                                  onChange={(newUrl) => {
-                                    const updated = [...(formData.digitalBooks || [])];
-                                    updated[idx].coverImage = newUrl;
-                                    setFormData({ ...formData, digitalBooks: updated });
-                                  }}
-                                />
-                              </div>
-                            ))}
+                          {/* 14. Capas dos 8 Livros Digitais */}
+                          <div className="p-4 sm:p-5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-4">
+                            <div>
+                              <h4 className="text-xs uppercase font-bold text-[#F6E27A] tracking-wider flex items-center gap-2">
+                                <BookOpen className="w-4 h-4 text-[#F6E27A]" />
+                                <span>14. Capas dos 8 Livros Digitais Publicados (Acervo Completo)</span>
+                              </h4>
+                              <p className="text-[11px] text-slate-300 mt-0.5">
+                                Faça o upload ou altere a imagem da capa de cada uma das 8 obras digitais disponíveis para download gratuito.
+                              </p>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {(formData.digitalBooks || []).map((book, idx) => (
+                                <div key={book.id || idx} className="p-3.5 rounded-lg bg-[#071122] border border-slate-800 space-y-2">
+                                  <span className="text-xs font-bold text-[#E5C158] block truncate">
+                                    Livro #{idx + 1} · {book.title}
+                                  </span>
+                                  <ImageUploadField
+                                    label={`Capa do Livro #${idx + 1}`}
+                                    currentValue={book.coverImage}
+                                    aspectRatio="video"
+                                    onChange={(newUrl) => {
+                                      const updated = [...(formData.digitalBooks || [])];
+                                      updated[idx].coverImage = newUrl;
+                                      setFormData({ ...formData, digitalBooks: updated });
+                                    }}
+                                  />
+                                </div>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
+                );
 };

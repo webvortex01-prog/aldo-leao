@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Scale } from 'lucide-react';
 import { useSite } from '../context/SiteContext';
-import { RichTextRenderer } from '../utils/richTextUtils';
+import { RichTextRenderer, isRichContentEmpty } from '../utils/richTextUtils';
 
 export const CentennialLegacy: React.FC = () => {
   const { siteConfig } = useSite();
@@ -64,10 +64,10 @@ export const CentennialLegacy: React.FC = () => {
             <span className="gold-text-gradient">{cl?.titleGold || cl?.titleHighlight || 'CENTENÁRIO'}</span>
           </h2>
 
-          {/* Conteúdo rico da página: suporta RichText ou parágrafos (Item 81 e 84) */}
-          {cl?.content ? (
+          {/* Conteúdo rico da página: suporta RichText ou parágrafos (Item 81, 84 e 122) */}
+          {!isRichContentEmpty(cl?.content) ? (
             <RichTextRenderer
-              content={cl.content}
+              content={cl!.content!}
               className="space-y-4 text-sm sm:text-base text-slate-300 leading-relaxed font-sans-body mb-6 font-light"
             />
           ) : (

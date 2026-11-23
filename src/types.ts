@@ -163,6 +163,7 @@ export interface SiteConfig {
     box2Text?: string;   // Box 2 Texto (Item 79: Um legado jurídico familiar construído desde 1908...)
     logoCardTitle?: string;    // Box sob a logo (Item 79: ALDO LEÃO ADVOCACIA ESTRATÉGICA)
     logoCardSubtitle?: string; // Box sob a logo (Item 79: Excelência Jurídica Desde 1908)
+    slide1CardImageUrl?: string; // Imagem do box da logomarca do leão no Slide 1
     assetsPreserved?: string;
     cta1Text?: string;
     cta2Text?: string;
@@ -298,6 +299,7 @@ export interface SiteConfig {
     costBoxText?: string;  // Texto comparativo custos (Item 80)
     photoCardTitle?: string;    // Box sob foto família (Item 80: O PLANEJAMENTO 4.0 EVITA A PERDA PATRIMONIAL...)
     photoCardSubtitle?: string; // Box sob foto família (Item 80: VOCÊ JÁ FEZ O SEU PLANEJAMENTO PATRIMONIAL 4.0?)
+    photoCardImageUrl?: string; // Imagem do box acima de "O Planejamento 4.0 evita a perda patrimonial..." (Item 119)
     rightCardTitle?: string;
     rightCardSub?: string;
     rightCardText?: string;
