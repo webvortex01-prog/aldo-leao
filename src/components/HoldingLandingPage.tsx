@@ -334,9 +334,11 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
                 <div className="w-7 h-7 rounded-lg bg-red-950/40 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0 mt-0.5">
                   <AlertTriangle className="w-4 h-4" />
                 </div>
-                <p className="text-xs sm:text-sm font-medium text-slate-200 leading-snug">
-                  {problema}
-                </p>
+                <RichTextRenderer
+                  as="span"
+                  content={problema}
+                  className="text-xs sm:text-sm font-medium text-slate-200 leading-snug"
+                />
               </div>
             ))}
           </div>
@@ -391,9 +393,11 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
                   <div className="w-6 h-6 rounded-md bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#F6E27A] shrink-0 mt-0.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                   </div>
-                  <p className="text-xs sm:text-sm font-semibold text-slate-200 leading-snug">
-                    {vantagem}
-                  </p>
+                  <RichTextRenderer
+                    as="span"
+                    content={vantagem}
+                    className="text-xs sm:text-sm font-semibold text-slate-200 leading-snug"
+                  />
                 </div>
               ))}
             </div>
@@ -407,14 +411,19 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
           <div className="relative rounded-2xl overflow-hidden border-2 border-[#D4AF37]/60 bg-gradient-to-b from-[#09152B] to-[#071122] p-6 sm:p-10 shadow-2xl">
             <div className="text-center max-w-3xl mx-auto mb-10">
               <span className="text-xs uppercase tracking-[0.24em] text-[#E5C158] font-bold block mb-2">
-                {hl?.tableKicker || 'ESTUDO COMPARATIVO'}
+                <RichTextRenderer as="span" content={hl?.tableKicker || 'ESTUDO COMPARATIVO'} />
               </span>
               <h2 className="font-cinzel text-2xl sm:text-3xl md:text-4xl font-bold text-white uppercase tracking-tight">
-                {hl?.tableTitle || 'CUSTOS: INVENTÁRIO X HOLDING FAMILIAR'}
+                <RichTextRenderer as="span" content={hl?.tableTitle || 'CUSTOS: INVENTÁRIO X HOLDING FAMILIAR'} />
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 mt-2 font-sans-body">
-                {hl?.tableSubtitle || 'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.'}
-              </p>
+              <RichTextRenderer
+                content={
+                  hl?.tableSubtitle ||
+                  siteConfig.holdingFamiliar?.tableSubtitle ||
+                  'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.'
+                }
+                className="text-xs sm:text-sm text-slate-300 mt-2 font-sans-body"
+              />
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-[#D4AF37]/35 shadow-inner">

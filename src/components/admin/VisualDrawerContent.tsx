@@ -2846,9 +2846,10 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                 <RichTextarea
                   label="Subtítulo do Box de Custos (Item 69)"
                   rows={2}
-                  value={siteConfig.holdingFamiliar?.tableSubtitle || ''}
+                  value={siteConfig.holdingFamiliar?.tableSubtitle || siteConfig.holdingLanding?.tableSubtitle || 'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.'}
                   onChange={(val) => updateSiteConfig({
-                    holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), tableSubtitle: val }
+                    holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), tableSubtitle: val },
+                    holdingLanding: { ...(siteConfig.holdingLanding || {}), tableSubtitle: val }
                   })}
                 />
                 <RichTextarea
@@ -3217,6 +3218,15 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                 <span className="text-xs uppercase font-bold text-[#F6E27A] tracking-wider block">
                   5. Tabela Comparativa de Custos Completa (Inventário x Holding 4.0)
                 </span>
+                <RichTextarea
+                  label="Subtítulo / Caso Exemplo (Suporta Dourado e Negrito sem códigos)"
+                  rows={2}
+                  value={siteConfig.holdingLanding?.tableSubtitle || siteConfig.holdingFamiliar?.tableSubtitle || 'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.'}
+                  onChange={(val) => updateSiteConfig({
+                    holdingLanding: { ...(siteConfig.holdingLanding || {}), tableSubtitle: val },
+                    holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), tableSubtitle: val }
+                  })}
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[10px] text-slate-400 mb-0.5">Valor de Aquisição (IR)</label>

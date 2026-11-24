@@ -221,19 +221,26 @@ export const CentennialLegacy: React.FC = () => {
             </div>
 
             <div className="space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed font-sans-body">
-              <p>
-                {cl?.paragraph1 || 'A história da Aldo Leão Advocacia Estratégica começou em 1908 e atravessa mais de um século de dedicação ao Direito, preservando valores éticos, excelência técnica e compromisso permanente com a proteção dos interesses de seus clientes.'}
-              </p>
-              <p>
-                {cl?.paragraph2 || 'Desde 1986, esse legado jurídico centenário é representado pela terceira geração da família, unindo tradição jurídica, inovação e inteligência estratégica para oferecer soluções jurídicas de alta performance.'}
-              </p>
+              <RichTextRenderer
+                content={
+                  cl?.paragraph1 ||
+                  'A história da Aldo Leão Advocacia Estratégica começou em 1908 e atravessa mais de um século de dedicação ao Direito, preservando valores éticos, excelência técnica e compromisso permanente com a proteção dos interesses de seus clientes.'
+                }
+              />
+              <RichTextRenderer
+                content={
+                  cl?.paragraph2 ||
+                  'Desde 1986, esse legado jurídico centenário é representado pela terceira geração da família, unindo tradição jurídica, inovação e inteligência estratégica para oferecer soluções jurídicas de alta performance.'
+                }
+              />
 
               <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/25 space-y-3 mt-4">
                 {timelineEvents.map((evt, idx) => (
-                  <p key={idx}>
-                    <strong className="text-[#F6E27A]">{evt.year} – {evt.title}:</strong>{' '}
-                    <em>{evt.lawyers.join(' e ')}</em>. {evt.description}
-                  </p>
+                  <div key={idx} className="leading-relaxed">
+                    <strong className="text-[#F6E27A]">{evt.year} – <RichTextRenderer as="span" content={evt.title} />:</strong>{' '}
+                    <em>{evt.lawyers.join(' e ')}</em>.{' '}
+                    <RichTextRenderer as="span" content={evt.description} />
+                  </div>
                 ))}
               </div>
             </div>

@@ -356,13 +356,13 @@ export const DigitalBooksSection: React.FC<DigitalBooksSectionProps> = () => {
 
                       {/* Título do Livro Digital */}
                       <h3 className="font-cinzel text-lg sm:text-xl font-bold text-white leading-snug mb-3 line-clamp-2 min-h-[3.25rem]">
-                        {book.title}
+                        <RichTextRenderer as="span" content={book.title} />
                       </h3>
 
                       {/* Autor e Ano da Edição (Apenas o ano, conforme solicitado) */}
                       <div className="pt-3 border-t border-[#D4AF37]/15 flex items-center justify-between text-xs text-slate-300">
                         <p className="text-slate-200 font-medium">
-                          Autor: <strong className="text-white font-bold">{book.author || 'Dr. Aldo Leão'}</strong>
+                          Autor: <strong className="text-white font-bold"><RichTextRenderer as="span" content={book.author || 'Dr. Aldo Leão'} /></strong>
                         </p>
                         <div className="flex items-center gap-1.5 text-[#E5C158] font-bold">
                           <Calendar className="w-3.5 h-3.5 text-[#F6E27A]" />
@@ -520,7 +520,7 @@ export const DigitalBooksSection: React.FC<DigitalBooksSectionProps> = () => {
                       </h4>
                       <ul className="space-y-1 text-[11px] text-slate-300 pl-1">
                         {formBook.chapters.map((ch, idx) => (
-                          <li key={idx} className="leading-relaxed">• {ch}</li>
+                          <li key={idx} className="leading-relaxed">• <RichTextRenderer as="span" content={ch} /></li>
                         ))}
                       </ul>
                     </div>

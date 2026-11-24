@@ -259,13 +259,13 @@ export const PublicationsSection: React.FC = () => {
 
                       {/* Title */}
                       <h3 className="font-cinzel text-base font-bold text-white leading-snug mb-3 line-clamp-2">
-                        {pub.title}
+                        <RichTextRenderer as="span" content={pub.title} />
                       </h3>
 
                       {/* Excerpt */}
-                      <p className="text-xs text-slate-300 leading-relaxed font-sans-body line-clamp-3 whitespace-pre-line">
-                        {pub.excerpt}
-                      </p>
+                      <div className="text-xs text-slate-300 leading-relaxed font-sans-body line-clamp-3 whitespace-pre-line">
+                        <RichTextRenderer content={pub.excerpt} />
+                      </div>
                     </div>
                   </div>
 

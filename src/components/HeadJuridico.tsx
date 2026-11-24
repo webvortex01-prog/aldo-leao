@@ -213,7 +213,7 @@ export const HeadJuridico: React.FC<HeadJuridicoProps> = ({
                 ]).map((diff, i) => (
                   <div key={i} className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-[#E5C158] shrink-0 mt-0.5" />
-                    <span>{diff}</span>
+                    <RichTextRenderer as="span" content={diff} />
                   </div>
                 ))}
               </div>
@@ -369,7 +369,7 @@ export const HeadJuridico: React.FC<HeadJuridicoProps> = ({
                     ]).map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-[#D4AF37] font-bold">◙</span>
-                        <span>{item}</span>
+                        <RichTextRenderer as="span" content={item} />
                       </li>
                     ))}
                   </ul>
@@ -399,7 +399,7 @@ export const HeadJuridico: React.FC<HeadJuridicoProps> = ({
                     ]).map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-[#D4AF37]">◙</span>
-                        <span>{item}</span>
+                        <RichTextRenderer as="span" content={item} />
                       </li>
                     ))}
                   </ul>
@@ -414,10 +414,10 @@ export const HeadJuridico: React.FC<HeadJuridicoProps> = ({
                     {f?.curriculumLiteratureTitle || 'LITERATURA JURÍDICA & PALESTRAS'}
                   </h4>
                   <p className="text-slate-200 font-medium">
-                    ◙ {f?.curriculumArticlesHeader || 'Autor de mais de uma centena de Artigos Jurídicos Publicados'}
+                    ◙ <RichTextRenderer as="span" content={f?.curriculumArticlesHeader || 'Autor de mais de uma centena de Artigos Jurídicos Publicados'} />
                   </p>
                   <p className="text-[#F6E27A] font-semibold mt-1">
-                    ◙ {f?.curriculumBooksHeader || 'Autor de Livros Digitais Publicados:'}
+                    ◙ <RichTextRenderer as="span" content={f?.curriculumBooksHeader || 'Autor de Livros Digitais Publicados:'} />
                   </p>
                   <ul className="space-y-1 text-slate-300 text-xs pl-2">
                     {(f?.curriculumBooksList && f.curriculumBooksList.length > 0 ? f.curriculumBooksList : [
@@ -430,11 +430,11 @@ export const HeadJuridico: React.FC<HeadJuridicoProps> = ({
                       'LGPD: A Primeira Condenação no Brasil por Compartilhamento Ilegal de Dados',
                       'Como Resolver as Dívidas Bancárias em Tempos de COVID-19?'
                     ]).map((book, i) => (
-                      <li key={i}>► {book}</li>
+                      <li key={i}>► <RichTextRenderer as="span" content={book} /></li>
                     ))}
                   </ul>
                   <div className="pt-2 flex flex-wrap gap-2 text-xs text-[#E5C158] font-bold">
-                    <span>◙ {f?.curriculumLiteratureTags || 'Palestras · Cursos · Mentorias · Workshops'}</span>
+                    <span>◙ <RichTextRenderer as="span" content={f?.curriculumLiteratureTags || 'Palestras · Cursos · Mentorias · Workshops'} /></span>
                   </div>
                 </div>
 
@@ -454,7 +454,7 @@ export const HeadJuridico: React.FC<HeadJuridicoProps> = ({
                     ]).map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span className="text-[#D4AF37]">◙</span>
-                        <span>{item}</span>
+                        <RichTextRenderer as="span" content={item} />
                       </li>
                     ))}
                   </ul>

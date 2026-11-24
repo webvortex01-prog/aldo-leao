@@ -885,7 +885,11 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
     const el = editorRef.current;
     if (!el) return;
     isInternalChange.current = true;
-    onChange(el.innerHTML);
+    const cleaned = el.innerHTML
+      .replace(/&amp;nbsp;/gi, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/\u00A0/g, ' ');
+    onChange(cleaned);
   };
 
   // Ações para o modo código HTML (caso o usuário alterne para ver o HTML bruto)
@@ -5567,18 +5571,15 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">Descrição do Card</label>
-                <textarea
-                  rows={2}
-                  value={formData.holdingFamiliar?.cardText || 'Organização societária de especialistas para proteger e perpetuar o seu patrimônio e negócio para as futuras gerações.'}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    holdingFamiliar: { ...(formData.holdingFamiliar || {}), cardText: e.target.value }
-                  })}
-                  className="w-full p-2.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                />
-              </div>
+              <RichTextarea
+                label="Descrição do Card"
+                rows={2}
+                value={formData.holdingFamiliar?.cardText || 'Organização societária de especialistas para proteger e perpetuar o seu patrimônio e negócio para as futuras gerações.'}
+                onChange={(val) => setFormData({
+                  ...formData,
+                  holdingFamiliar: { ...(formData.holdingFamiliar || {}), cardText: val }
+                })}
+              />
             </div>
 
             {/* Box O QUE É? */}
@@ -5651,6 +5652,48 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               />
             </div>
 
+            {/* Box 3: Tabela Comparativa de Custos na Página Holding Familiar */}
+            <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/30 space-y-3">
+              <h4 className="text-xs uppercase font-bold text-[#E5C158] tracking-wider">
+                Box 3: Tabela Comparativa de Custos (Inventário x Holding Familiar)
+              </h4>
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Título do Box de Custos</label>
+                <input
+                  type="text"
+                  value={formData.holdingFamiliar?.tableTitle || 'CUSTOS: INVENTÁRIO X HOLDING FAMILIAR'}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    holdingFamiliar: { ...(formData.holdingFamiliar || {}), tableTitle: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white font-bold"
+                />
+              </div>
+              <RichTextarea
+                label="Subtítulo / Caso Exemplo da Tabela de Custos (Suporta Dourado e Negrito sem exibir códigos)"
+                rows={2}
+                value={
+                  formData.holdingFamiliar?.tableSubtitle ||
+                  formData.holdingLanding?.tableSubtitle ||
+                  'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.'
+                }
+                onChange={(val) => setFormData({
+                  ...formData,
+                  holdingFamiliar: { ...(formData.holdingFamiliar || {}), tableSubtitle: val },
+                  holdingLanding: { ...(formData.holdingLanding || {}), tableSubtitle: val }
+                })}
+              />
+              <RichTextarea
+                label="Texto de Economia no Box de Custos"
+                rows={2}
+                value={formData.holdingFamiliar?.tableSavingsText || 'Preservação imediata de patrimônio e liquidez para as próximas gerações.'}
+                onChange={(val) => setFormData({
+                  ...formData,
+                  holdingFamiliar: { ...(formData.holdingFamiliar || {}), tableSavingsText: val }
+                })}
+              />
+            </div>
+
             {/* ========================================================= */}
             {/* SEÇÃO DEDICADA: LANDING PAGE HOLDING FAMILIAR 4.0 (/1208/) */}
             {/* ========================================================= */}
@@ -5714,70 +5757,55 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
 
                 {/* 5 Parágrafos do Hero */}
-                <div className="space-y-2 pt-2 border-t border-slate-800">
+                <div className="space-y-3 pt-2 border-t border-slate-800">
                   <span className="text-[11px] font-bold text-[#E5C158] uppercase block">
-                    Os 5 Parágrafos do Hero da Landing Page
+                    Os 5 Parágrafos do Hero da Landing Page (Editor Visual sem Códigos)
                   </span>
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 1</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.heroParagraph1 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph1: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 2</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.heroParagraph2 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph2: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 3</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.heroParagraph3 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph3: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 4</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.heroParagraph4 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph4: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 5 (Destaque Final)</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.heroParagraph5 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph5: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
+                  <RichTextarea
+                    label="Parágrafo 1"
+                    rows={2}
+                    value={formData.holdingLanding?.heroParagraph1 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph1: val }
+                    })}
+                  />
+                  <RichTextarea
+                    label="Parágrafo 2"
+                    rows={2}
+                    value={formData.holdingLanding?.heroParagraph2 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph2: val }
+                    })}
+                  />
+                  <RichTextarea
+                    label="Parágrafo 3"
+                    rows={2}
+                    value={formData.holdingLanding?.heroParagraph3 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph3: val }
+                    })}
+                  />
+                  <RichTextarea
+                    label="Parágrafo 4"
+                    rows={2}
+                    value={formData.holdingLanding?.heroParagraph4 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph4: val }
+                    })}
+                  />
+                  <RichTextarea
+                    label="Parágrafo 5 (Destaque Final)"
+                    rows={2}
+                    value={formData.holdingLanding?.heroParagraph5 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), heroParagraph5: val }
+                    })}
+                  />
                 </div>
 
                 {/* Botões do Hero */}
@@ -5932,43 +5960,34 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 1</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.strategyParagraph1 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), strategyParagraph1: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 2</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.strategyParagraph2 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), strategyParagraph2: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] text-slate-400 mb-0.5">Parágrafo 3</label>
-                    <textarea
-                      rows={2}
-                      value={formData.holdingLanding?.strategyParagraph3 || ''}
-                      onChange={(e) => setFormData({
-                        ...formData,
-                        holdingLanding: { ...(formData.holdingLanding || {}), strategyParagraph3: e.target.value }
-                      })}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                    />
-                  </div>
+                <div className="space-y-3">
+                  <RichTextarea
+                    label="Parágrafo 1"
+                    rows={2}
+                    value={formData.holdingLanding?.strategyParagraph1 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), strategyParagraph1: val }
+                    })}
+                  />
+                  <RichTextarea
+                    label="Parágrafo 2"
+                    rows={2}
+                    value={formData.holdingLanding?.strategyParagraph2 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), strategyParagraph2: val }
+                    })}
+                  />
+                  <RichTextarea
+                    label="Parágrafo 3"
+                    rows={2}
+                    value={formData.holdingLanding?.strategyParagraph3 || ''}
+                    onChange={(val) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), strategyParagraph3: val }
+                    })}
+                  />
                 </div>
               </div>
 
@@ -6089,18 +6108,20 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[10px] text-slate-400 mb-0.5">Subtítulo / Caso Exemplo (R$ 1.000.000,00...)</label>
-                  <textarea
-                    rows={2}
-                    value={formData.holdingLanding?.tableSubtitle || ''}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      holdingLanding: { ...(formData.holdingLanding || {}), tableSubtitle: e.target.value }
-                    })}
-                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                  />
-                </div>
+                <RichTextarea
+                  label="Subtítulo / Caso Exemplo (R$ 1.000.000,00... — Suporta Dourado e Negrito sem exibir códigos)"
+                  rows={2}
+                  value={
+                    formData.holdingLanding?.tableSubtitle ||
+                    formData.holdingFamiliar?.tableSubtitle ||
+                    'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.'
+                  }
+                  onChange={(val) => setFormData({
+                    ...formData,
+                    holdingLanding: { ...(formData.holdingLanding || {}), tableSubtitle: val },
+                    holdingFamiliar: { ...(formData.holdingFamiliar || {}), tableSubtitle: val }
+                  })}
+                />
 
                 {/* Linhas da Tabela de Custos */}
                 <div className="space-y-3 pt-2 border-t border-slate-800">
@@ -6367,18 +6388,15 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[10px] text-slate-400 mb-0.5">Texto do Box</label>
-                  <textarea
-                    rows={2}
-                    value={formData.holdingLanding?.ctaBoxText || ''}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      holdingLanding: { ...(formData.holdingLanding || {}), ctaBoxText: e.target.value }
-                    })}
-                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
-                  />
-                </div>
+                <RichTextarea
+                  label="Texto do Box"
+                  rows={2}
+                  value={formData.holdingLanding?.ctaBoxText || ''}
+                  onChange={(val) => setFormData({
+                    ...formData,
+                    holdingLanding: { ...(formData.holdingLanding || {}), ctaBoxText: val }
+                  })}
+                />
               </div>
 
               {/* 7. PÚBLICO-ALVO (PARA QUEM É A HOLDING FAMILIAR?) */}
@@ -6683,22 +6701,19 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                         />
                       </div>
 
-                      <div>
-                        <label className="block text-[10px] text-slate-400 mb-0.5">Resposta</label>
-                        <textarea
-                          rows={3}
-                          value={faq.a}
-                          onChange={(e) => {
-                            const current = [...(formData.holdingLanding?.faqs || [])];
-                            current[idx] = { ...current[idx], a: e.target.value };
-                            setFormData({
-                              ...formData,
-                              holdingLanding: { ...(formData.holdingLanding || {}), faqs: current }
-                            });
-                          }}
-                          className="w-full p-2.5 rounded bg-[#050B14] border border-slate-700 text-xs text-slate-200 leading-relaxed"
-                        />
-                      </div>
+                      <RichTextarea
+                        label="Resposta"
+                        rows={3}
+                        value={faq.a}
+                        onChange={(val) => {
+                          const current = [...(formData.holdingLanding?.faqs || [])];
+                          current[idx] = { ...current[idx], a: val };
+                          setFormData({
+                            ...formData,
+                            holdingLanding: { ...(formData.holdingLanding || {}), faqs: current }
+                          });
+                        }}
+                      />
                     </div>
                   ))}
                 </div>
@@ -7512,21 +7527,16 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">
-                      Resumo / Excerpt (Exibido no Cartão da Seção)
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={pub.excerpt}
-                      onChange={(e) => {
-                        const updated = [...(formData.publications || [])];
-                        updated[idx].excerpt = e.target.value;
-                        setFormData({ ...formData, publications: updated });
-                      }}
-                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white leading-relaxed"
-                    />
-                  </div>
+                  <RichTextarea
+                    label="Resumo / Excerpt (Exibido no Cartão da Seção)"
+                    rows={2}
+                    value={pub.excerpt || ''}
+                    onChange={(val) => {
+                      const updated = [...(formData.publications || [])];
+                      updated[idx].excerpt = val;
+                      setFormData({ ...formData, publications: updated });
+                    }}
+                  />
 
                   <RichTextarea
                     label="Conteúdo Completo (Texto Integral com Editor Rico: Tabelas, Marcadores, Imagens, Cores e Formatação)"

@@ -141,7 +141,7 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
                 {benefitsList.map((benefit, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-[#E5C158] shrink-0" />
-                    <span>{benefit}</span>
+                    <RichTextRenderer as="span" content={benefit} />
                   </div>
                 ))}
               </div>
@@ -165,11 +165,16 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
         <div className="relative rounded-2xl overflow-hidden border-2 border-[#D4AF37]/60 bg-gradient-to-b from-[#09152B] to-[#071122] p-5 sm:p-8 md:p-10 shadow-2xl mb-12 card-hover-interactive reveal-scale">
           <div className="text-center max-w-3xl mx-auto mb-8">
             <h3 className="font-cinzel text-xl sm:text-2xl md:text-3xl font-bold text-white uppercase">
-              CUSTOS: INVENTÁRIO X HOLDING FAMILIAR
+              <RichTextRenderer as="span" content={hf?.tableTitle || 'CUSTOS: INVENTÁRIO X HOLDING FAMILIAR'} />
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 mt-2 font-light">
-              {hf?.tableSubtitle || `A título de exemplo, consideramos um patrimônio adquirido por ${s2?.sampleAcquisition || 'R$ 1.000.000,00'}, com valor de mercado atual de ${s2?.sampleMarket || 'R$ 1.500.000,00'}, tem um ganho de capital de ${s2?.sampleCapitalGain || 'R$ 500.000,00'}.`}
-            </p>
+            <RichTextRenderer
+              content={
+                hf?.tableSubtitle ||
+                siteConfig.holdingLanding?.tableSubtitle ||
+                `A título de exemplo, consideramos um patrimônio adquirido por ${s2?.sampleAcquisition || 'R$ 1.000.000,00'}, com valor de mercado atual de ${s2?.sampleMarket || 'R$ 1.500.000,00'}, tem um ganho de capital de ${s2?.sampleCapitalGain || 'R$ 500.000,00'}.`
+              }
+              className="text-xs sm:text-sm text-slate-300 mt-2 font-light"
+            />
           </div>
 
           {/* Tabela com overflow suave e colunas perfeitamente distribuídas sem corte */}
@@ -262,9 +267,10 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
               <p className="text-white text-xs sm:text-sm font-bold uppercase font-cinzel">
                 Economia com a Holding Familiar
               </p>
-              <p className="text-[11px] text-emerald-300">
-                Preservação imediata de patrimônio e liquidez para as próximas gerações.
-              </p>
+              <RichTextRenderer
+                content={hf?.tableSavingsText || 'Preservação imediata de patrimônio e liquidez para as próximas gerações.'}
+                className="text-[11px] text-emerald-300"
+              />
             </div>
             <div className="text-right">
               <span className="text-[#25D366] font-cinzel font-black text-xl sm:text-2xl block">

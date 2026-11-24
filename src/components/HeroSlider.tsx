@@ -430,9 +430,14 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
             </div>
 
             <div className="p-6 space-y-4 text-left">
-              <p className="text-xs text-slate-300 leading-relaxed font-sans-body">
-                A título de exemplo, consideramos um patrimônio adquirido por <strong>{siteConfig.slide2?.sampleAcquisition || 'R$ 1.000.000,00'}</strong>, com valor de mercado atual de <strong>{siteConfig.slide2?.sampleMarket || 'R$ 1.500.000,00'}</strong>, tem um ganho de capital de <strong>{siteConfig.slide2?.sampleCapitalGain || 'R$ 500.000,00'}</strong>:
-              </p>
+              <RichTextRenderer
+                content={
+                  siteConfig.holdingFamiliar?.tableSubtitle ||
+                  siteConfig.holdingLanding?.tableSubtitle ||
+                  `A título de exemplo, consideramos um patrimônio adquirido por <strong>${siteConfig.slide2?.sampleAcquisition || 'R$ 1.000.000,00'}</strong>, com valor de mercado atual de <strong>${siteConfig.slide2?.sampleMarket || 'R$ 1.500.000,00'}</strong>, tem um ganho de capital de <strong>${siteConfig.slide2?.sampleCapitalGain || 'R$ 500.000,00'}</strong>:`
+                }
+                className="text-xs text-slate-300 leading-relaxed font-sans-body"
+              />
 
               <div className="overflow-x-auto rounded-lg border border-[#D4AF37]/35">
                 <table className="w-full text-xs sm:text-sm text-left border-collapse">

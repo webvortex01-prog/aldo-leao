@@ -18,7 +18,13 @@ Submetemos à vossa apreciação o presente Relatório Técnico que atesta a res
 1. DEMANDAS ATENDIDAS E SOLUÇÕES TÉCNICAS APLICADAS
 ================================================================================
 
-✔ PUBLICAÇÕES JURÍDICAS: INCLUSÃO DE NOVOS ARTIGOS E DESTAQUE DO CAMPO TÍTULO
+✔ PUBLICAÇÕES JURÍDICAS: INCLUSÃO DE NOVOS ARTIGOS E DESTAQUE DO CBom dia Renan tudo bem? O editor da página Holding Familiar ao grifar em dourado "2025" o site mostra o código o que não pode acontecer. Favor revisar o editor de todas as páginas para que isso não ocorra.
+
+O editor da página Publicações Jurídicas adiciona um texto que não foi digitado como mostra a imagem. Continuo revisando o site. Abraço
+
+
+GEMINI ELE ME PASSOU ESSAS COISAS
+AMPO TÍTULO
 • Chamado: O editor da página Publicações Jurídicas não estava permitindo a inclusão de novos artigos e notícias, e não tinha o campo do título do artigo ou notícia.
 • Solução Técnica:
   1. Reestruturamos a interface de edição no Painel CMS e na Gaveta Visual do Canva para colocar o bloco de cadastro e gerenciamento no topo da seção.

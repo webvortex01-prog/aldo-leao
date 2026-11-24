@@ -475,21 +475,27 @@ export const GestaoJuridicaPage: React.FC<GestaoJuridicaPageProps> = ({
           <div className="space-y-4 mb-10 max-w-2xl mx-auto text-left">
             <div className="flex items-start sm:items-center gap-3.5 p-4 rounded-xl bg-[#071122] border border-[#D4AF37]/35 shadow-md">
               <CheckCircle2 className="w-5 h-5 text-[#E5C158] shrink-0 mt-0.5 sm:mt-0" />
-              <span className="text-xs sm:text-sm text-slate-100 font-medium">
-                {gj?.ctaHighlight1 || 'Atendimento Brasil 100% digital e confidencial com a mesma excelência jurídica do presencial.'}
-              </span>
+              <RichTextRenderer
+                as="span"
+                content={gj?.ctaHighlight1 || 'Atendimento Brasil 100% digital e confidencial com a mesma excelência jurídica do presencial.'}
+                className="text-xs sm:text-sm text-slate-100 font-medium"
+              />
             </div>
             <div className="flex items-start sm:items-center gap-3.5 p-4 rounded-xl bg-[#071122] border border-[#D4AF37]/35 shadow-md">
               <CheckCircle2 className="w-5 h-5 text-[#E5C158] shrink-0 mt-0.5 sm:mt-0" />
-              <span className="text-xs sm:text-sm text-slate-100 font-medium">
-                {gj?.ctaHighlight2 || 'Diagnóstico Estratégico Personalizado para o tamanho do seu negócio e patrimônio.'}
-              </span>
+              <RichTextRenderer
+                as="span"
+                content={gj?.ctaHighlight2 || 'Diagnóstico Estratégico Personalizado para o tamanho do seu negócio e patrimônio.'}
+                className="text-xs sm:text-sm text-slate-100 font-medium"
+              />
             </div>
             <div className="flex items-start sm:items-center gap-3.5 p-4 rounded-xl bg-[#071122] border border-[#D4AF37]/35 shadow-md">
               <CheckCircle2 className="w-5 h-5 text-[#E5C158] shrink-0 mt-0.5 sm:mt-0" />
-              <span className="text-xs sm:text-sm text-slate-100 font-medium">
-                {gj?.ctaHighlight3 || 'Três Gerações de Excelência Jurídica dedicadas à perpetuação do seu legado.'}
-              </span>
+              <RichTextRenderer
+                as="span"
+                content={gj?.ctaHighlight3 || 'Três Gerações de Excelência Jurídica dedicadas à perpetuação do seu legado.'}
+                className="text-xs sm:text-sm text-slate-100 font-medium"
+              />
             </div>
           </div>
 

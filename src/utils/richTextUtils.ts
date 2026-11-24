@@ -94,13 +94,19 @@ export function parsePublicationDate(dateStr?: string | null, fallbackId?: strin
 
 export function formatRichHtml(raw?: string | null): string {
   if (!raw) return '';
-  let text = String(raw).trim();
+  let text = String(raw)
+    .replace(/&amp;nbsp;/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\u00A0/g, ' ')
+    .trim();
   if (!text) return '';
 
-  // 0. Desescapa entidades HTML (inclusive duplo escape &amp;lt;)
+  // 0. Desescapa entidades HTML (inclusive duplo escape &amp;lt; e &nbsp;)
   for (let i = 0; i < 2; i++) {
-    if (/&(amp;)?(lt|gt|quot|#39);/i.test(text)) {
+    if (/&(amp;)?(lt|gt|quot|#39|nbsp);/i.test(text)) {
       text = text
+        .replace(/&amp;nbsp;/gi, ' ')
+        .replace(/&nbsp;/gi, ' ')
         .replace(/&amp;lt;/gi, '<')
         .replace(/&amp;gt;/gi, '>')
         .replace(/&amp;quot;/gi, '"')
@@ -239,7 +245,13 @@ export const RichTextRenderer: React.FC<{
   as?: 'div' | 'span' | 'p';
 }> = ({ content, className = '', as: Tag = 'div' }) => {
   if (!content) return null;
-  const html = formatRichHtml(content);
+  let html = formatRichHtml(content);
+  if (Tag === 'span') {
+    const singleP = html.match(/^<p[^>]*>([\s\S]*?)<\/p>$/i);
+    if (singleP && !/<p\b/i.test(singleP[1])) {
+      html = singleP[1];
+    }
+  }
   return React.createElement(Tag, {
     className: `publication-rich-content ${className}`,
     dangerouslySetInnerHTML: { __html: html },

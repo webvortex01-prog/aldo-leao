@@ -65,27 +65,33 @@ export const NationalDigitalPresence: React.FC = () => {
                 <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/60 flex items-center justify-center shrink-0">
                   <Scale className="w-4 h-4 text-[#E5C158]" />
                 </div>
-                <span className="text-xs text-slate-200 font-medium leading-snug">
-                  {np?.card1Text || 'Atuação Digital no Brasil'}
-                </span>
+                <RichTextRenderer
+                  as="span"
+                  content={np?.card1Text || 'Atuação Digital no Brasil'}
+                  className="text-xs text-slate-200 font-medium leading-snug"
+                />
               </div>
 
               <div className="p-4 rounded-xl bg-[#071122] border border-[#D4AF37]/35 flex items-start gap-3 shadow-md">
                 <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/60 flex items-center justify-center shrink-0">
                   <Scale className="w-4 h-4 text-[#E5C158]" />
                 </div>
-                <span className="text-xs text-slate-200 font-medium leading-snug">
-                  {np?.card2Text || 'Infraestrutura Tecnológica de última geração'}
-                </span>
+                <RichTextRenderer
+                  as="span"
+                  content={np?.card2Text || 'Infraestrutura Tecnológica de última geração'}
+                  className="text-xs text-slate-200 font-medium leading-snug"
+                />
               </div>
 
               <div className="p-4 rounded-xl bg-[#071122] border border-[#D4AF37]/35 flex items-start gap-3 shadow-md">
                 <div className="w-8 h-8 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/60 flex items-center justify-center shrink-0">
                   <Scale className="w-4 h-4 text-[#E5C158]" />
                 </div>
-                <span className="text-xs text-slate-200 font-medium leading-snug">
-                  {np?.card3Text || 'Comodidade, Segurança, Confidencialidade, Sigilo e Economia para cada cliente.'}
-                </span>
+                <RichTextRenderer
+                  as="span"
+                  content={np?.card3Text || 'Comodidade, Segurança, Confidencialidade, Sigilo e Economia para cada cliente.'}
+                  className="text-xs text-slate-200 font-medium leading-snug"
+                />
               </div>
             </div>
           </div>

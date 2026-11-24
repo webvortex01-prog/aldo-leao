@@ -1095,17 +1095,42 @@ interface SiteContextType {
 
 const CURRENT_CONFIG_KEY = 'aldoleao_site_config_v26';
 
-// Repara tags HTML corrompidas pelo usuário ou por edições antigas (ex: >span style="..." ou &lt;span...) sem remover formatações válidas de negrito e dourado
+// Repara tags HTML corrompidas pelo usuário ou por edições antigas (ex: >span style="..." ou &lt;span... ou &nbsp;) sem remover formatações válidas de negrito e dourado
 const repairCorruptedHtmlTags = (raw?: string): string => {
   if (!raw || typeof raw !== 'string') return raw || '';
   return raw
+    .replace(/&amp;nbsp;/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\u00A0/g, ' ')
     .replace(/&amp;(lt|gt|quot|#39|amp);/gi, '&$1;')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'")
     .replace(/>(span|strong|b|em|i|u|mark|font)(\s+[^<>]*?)?>/gi, '<$1$2>')
-    .replace(/>\/(span|strong|b|em|i|u|mark|font)>/gi, '</$1>');
+    .replace(/>\/(span|strong|b|em|i|u|mark|font)>/gi, '</$1>')
+    .trim();
+};
+
+// Limpa recursivamente todas as strings de configuração (removendo &nbsp; fantasmas e reparando tags escapadas em todas as páginas)
+const deepSanitizeConfigStrings = <T,>(val: T): T => {
+  if (typeof val === 'string') {
+    if (val.startsWith('data:image/') || val.startsWith('http://') || val.startsWith('https://') || val.startsWith('/')) {
+      return val;
+    }
+    return repairCorruptedHtmlTags(val) as unknown as T;
+  }
+  if (Array.isArray(val)) {
+    return val.map((item) => deepSanitizeConfigStrings(item)) as unknown as T;
+  }
+  if (val && typeof val === 'object') {
+    const out: Record<string, any> = {};
+    for (const key of Object.keys(val)) {
+      out[key] = deepSanitizeConfigStrings((val as Record<string, any>)[key]);
+    }
+    return out as T;
+  }
+  return val;
 };
 
 // Converte data DD/MM/YYYY, DD/MM/YY ou YYYY-MM-DD em timestamp numérico para ordenação cronológica (da mais atual para a mais antiga - Itens 120 e 123)
@@ -1397,11 +1422,11 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
     if (!next.contact.phonesCtaText) next.contact.phonesCtaText = DEFAULT_CONFIG.contact.phonesCtaText;
     if (!next.contact.emailsBoxTitle) next.contact.emailsBoxTitle = DEFAULT_CONFIG.contact.emailsBoxTitle;
     if (!next.contact.emailsBoxFooter) next.contact.emailsBoxFooter = DEFAULT_CONFIG.contact.emailsBoxFooter;
-    if (!next.contact.footerParagraph1) next.contact.footerParagraph1 = DEFAULT_CONFIG.contact.footerParagraph1;
+    if (! next.contact.footerParagraph1) next.contact.footerParagraph1 = DEFAULT_CONFIG.contact.footerParagraph1;
     if (!next.contact.footerParagraph2) next.contact.footerParagraph2 = DEFAULT_CONFIG.contact.footerParagraph2;
   }
 
-  return next;
+  return deepSanitizeConfigStrings(next);
 };
 
 // Purga de chaves antigas de cache para garantir que todos os navegadores carreguem a versão mais recente

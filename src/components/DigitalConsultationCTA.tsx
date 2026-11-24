@@ -74,13 +74,13 @@ export const DigitalConsultationCTA: React.FC<DigitalConsultationCTAProps> = ({
                   <div className="w-9 h-9 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/60 flex items-center justify-center shrink-0 shadow-md">
                     <Scale className="w-4 h-4 text-[#E5C158]" />
                   </div>
-                  <span className="font-medium">{dc?.point1 || 'Agendamento prévio da consulta'}</span>
+                  <RichTextRenderer as="span" content={dc?.point1 || 'Agendamento prévio da consulta'} className="font-medium" />
                 </div>
                 <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-200">
                   <div className="w-9 h-9 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37]/60 flex items-center justify-center shrink-0 shadow-md">
                     <Scale className="w-4 h-4 text-[#E5C158]" />
                   </div>
-                  <span className="font-medium">{dc?.point2 || 'Consulta com hora marcada'}</span>
+                  <RichTextRenderer as="span" content={dc?.point2 || 'Consulta com hora marcada'} className="font-medium" />
                 </div>
               </div>
 
