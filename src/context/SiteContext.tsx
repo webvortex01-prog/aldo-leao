@@ -1697,7 +1697,33 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
             return;
           }
 
+          // Resgata publicações mais recentes criadas localmente (ex: publicadas enquanto o Firestore estava bloqueado)
+          const cloudPubs = Array.isArray(cloudConfig.publications) ? cloudConfig.publications : [];
+          const maxCloudPubTs = cloudPubs.reduce((max, p) => {
+            const ts = parsePublicationDateTs(p?.date, p?.id);
+            return ts > max ? ts : max;
+          }, 0);
+          const cloudPubIds = new Set(cloudPubs.map((p) => p?.id).filter(Boolean));
+          const cloudPubTitles = new Set(
+            cloudPubs.map((p) => (p?.title || '').trim().toLowerCase()).filter(Boolean)
+          );
+
+          const prevPubs = latestConfigRef.current?.publications || [];
+          const rescuedLocalPubs = prevPubs.filter((p) => {
+            if (!p) return false;
+            const titleKey = (p.title || '').trim().toLowerCase();
+            if (p.id && cloudPubIds.has(p.id)) return false;
+            if (titleKey && cloudPubTitles.has(titleKey)) return false;
+            return parsePublicationDateTs(p.date, p.id) > maxCloudPubTs;
+          });
+
+          let configToUploadAfterMerge: SiteConfig | null = null;
+
           setSiteConfig((prev) => {
+            const mergedPubs = rescuedLocalPubs.length > 0
+              ? [...rescuedLocalPubs, ...cloudPubs]
+              : (cloudPubs.length > 0 ? cloudPubs : prev.publications);
+
             // Merge seguro para não perder nenhuma chave oficial e reparar dados antigos da nuvem
             const merged: SiteConfig = repairSiteConfig({
               ...prev,
@@ -1730,14 +1756,31 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
               digitalBooks: (cloudConfig.digitalBooks && cloudConfig.digitalBooks.length > 0)
                 ? cloudConfig.digitalBooks
                 : prev.digitalBooks,
-              publications: (cloudConfig.publications && cloudConfig.publications.length > 0)
-                ? cloudConfig.publications
-                : prev.publications,
+              publications: mergedPubs,
             });
+            latestConfigRef.current = merged;
+            if (rescuedLocalPubs.length > 0) {
+              configToUploadAfterMerge = merged;
+            }
             return merged;
           });
-          setCloudSyncStatus('synced');
-          setCloudSyncError(null);
+
+          if (rescuedLocalPubs.length > 0 && configToUploadAfterMerge) {
+            setCloudSyncStatus('syncing');
+            saveSiteConfigToFirebase(configToUploadAfterMerge).then((res) => {
+              if (res.ok) {
+                writeSyncMeta({ localUpdatedAt: new Date().toISOString(), pendingCloudSync: false });
+                setCloudSyncStatus('synced');
+                setCloudSyncError(null);
+              } else {
+                setCloudSyncStatus('error');
+                setCloudSyncError(formatSyncError(res.errorCode, res.errorMessage));
+              }
+            });
+          } else {
+            setCloudSyncStatus('synced');
+            setCloudSyncError(null);
+          }
         }
       },
       (err) => {
