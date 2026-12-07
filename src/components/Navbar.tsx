@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Logo } from './Logo';
 import { Menu, X, PhoneCall } from 'lucide-react';
-import { useSite } from '../context/SiteContext';
+import { useSite, DEFAULT_NAV_LINKS } from '../context/SiteContext';
 
 interface NavbarProps {
   onOpenConsultation: () => void;
@@ -17,21 +17,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { siteConfig } = useSite();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Ordem rigorosa dos menus solicitada no Item 44:
-  // Home, Presença Nacional, Legado, Head, Atuação, Soluções, Consulta, Planejamento, Publicações, Livros e Contato
-  const navLinks = [
-    { label: 'Home', href: '#' },
-    { label: 'Presença Nacional Digital', href: '#presenca-nacional' },
-    { label: 'Legado Centenário', href: '#legado' },
-    { label: 'Dr. Aldo Leão', href: '#head-juridico' },
-    { label: 'Áreas de Atuação', href: '#areas-atuacao' },
-    { label: 'Soluções de Excelência', href: '#solucoes-excelencia' },
-    { label: 'Consulta Digital', href: '#consulta-digital' },
-    { label: 'Planejamento Patrimonial 4.0', href: '#holding-familiar' },
-    { label: 'Publicações Jurídicas', href: '#publicacoes' },
-    { label: 'Livros Digitais', href: '#livros' },
-    { label: 'Contato', href: '#contato' },
-  ];
+  // Ordem rigorosa dos menus solicitada nos Itens 44 e 134 (totalmente editável via CMS):
+  const navLinks = (siteConfig?.navbar?.menuItems && siteConfig.navbar.menuItems.length > 0)
+    ? siteConfig.navbar.menuItems
+    : DEFAULT_NAV_LINKS;
 
   const handleNavClick = (href: string) => {
     setMobileMenuOpen(false);
@@ -80,10 +69,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             />
             <div className="flex flex-col text-left">
               <span className="font-cinzel text-xs sm:text-sm font-bold tracking-[0.14em] sm:tracking-[0.18em] text-[#E5C158] uppercase leading-tight">
-                ALDO LEÃO
+                {siteConfig?.navbar?.logoTitle || 'ALDO LEÃO'}
               </span>
               <span className="font-cinzel text-[8.5px] sm:text-[10px] font-black tracking-[0.16em] sm:tracking-[0.2em] text-white uppercase leading-tight font-bold">
-                ADVOCACIA ESTRATÉGICA
+                {siteConfig?.navbar?.logoSubtitle || 'ADVOCACIA ESTRATÉGICA'}
               </span>
             </div>
           </a>

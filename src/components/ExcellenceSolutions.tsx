@@ -122,13 +122,13 @@ export const ExcellenceSolutions: React.FC<ExcellenceSolutionsProps> = ({
                     </span>
                   </div>
 
-                  {/* Title & Subtitle com animação de abertura que fica fixa (Item 6) */}
+                  {/* Title & Subtitle com animação de abertura que fica fixa (Item 6 e 129) */}
                   <h3 className="font-cinzel text-base sm:text-lg font-bold text-white group-hover:text-[#F6E27A] transition-colors mb-1 animate-title-reveal">
-                    {sol.title}
+                    <RichTextRenderer as="span" content={sol.title} />
                   </h3>
                   {sol.subtitle && (
                     <p className="text-[11px] font-semibold text-[#E5C158] mb-3 uppercase tracking-wide">
-                      {sol.subtitle}
+                      <RichTextRenderer as="span" content={sol.subtitle} />
                     </p>
                   )}
 
@@ -171,11 +171,11 @@ export const ExcellenceSolutions: React.FC<ExcellenceSolutionsProps> = ({
                 Solução Jurídica de Excelência #{selectedSolution.number}
               </span>
               <h3 className="font-cinzel text-2xl font-bold text-white mt-1">
-                {selectedSolution.title}
+                <RichTextRenderer as="span" content={selectedSolution.title} />
               </h3>
               {selectedSolution.subtitle && (
                 <p className="text-xs text-[#E5C158] mt-1 uppercase font-semibold">
-                  {selectedSolution.subtitle}
+                  <RichTextRenderer as="span" content={selectedSolution.subtitle} />
                 </p>
               )}
             </div>

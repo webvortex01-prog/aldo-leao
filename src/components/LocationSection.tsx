@@ -62,7 +62,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
         <div className="text-center max-w-3xl mx-auto mb-14 reveal-fade-up">
           <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-[#E5C158] font-bold mb-3">
             <Scale className="w-4 h-4 text-[#F6E27A]" />
-            <span>{c?.sectionKicker || 'ATENDIMENTO DIGITAL EM TODO O BRASIL'}</span>
+            <RichTextRenderer as="span" content={c?.sectionKicker || 'ATENDIMENTO DIGITAL EM TODO O BRASIL'} />
           </div>
 
           <h2 className="font-cinzel text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight leading-tight mb-4 [text-wrap:balance]">
@@ -88,7 +88,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
                 <Scale className="w-6 h-6 text-[#E5C158]" />
               </div>
               <h3 className="font-cinzel text-base font-bold text-white mb-2 uppercase animate-title-reveal">
-                {c?.boxVirtualTitle || 'ATENDIMENTO VIRTUAL BRASIL'}
+                <RichTextRenderer as="span" content={c?.boxVirtualTitle || 'ATENDIMENTO VIRTUAL BRASIL'} />
               </h3>
               <RichTextRenderer
                 content={
@@ -117,10 +117,10 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
                 <Scale className="w-6 h-6 text-[#E5C158]" />
               </div>
               <h3 className="font-cinzel text-base font-bold text-white mb-1 uppercase animate-title-reveal">
-                ESCRITÓRIO DIGITAL BRASIL
+                <RichTextRenderer as="span" content={c?.boxOfficeTitle || 'ESCRITÓRIO DIGITAL BRASIL'} />
               </h3>
               <p className="font-cinzel text-xs font-bold text-[#E5C158] uppercase mb-2">
-                PORTO ALEGRE/RS
+                {c?.boxOfficeSubtitle || 'PORTO ALEGRE/RS'}
               </p>
               <RichTextRenderer
                 content={
@@ -131,7 +131,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
               />
             </div>
             <div className="pt-4 mt-4 border-t border-[#D4AF37]/20 text-[11px] text-[#F6E27A] font-semibold">
-              Escritório Central
+              {c?.boxOfficeFooter || 'Escritório Central'}
             </div>
           </div>
 
@@ -142,7 +142,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
                 <Phone className="w-6 h-6 text-[#E5C158]" />
               </div>
               <h3 className="font-cinzel text-base font-bold text-white mb-2 uppercase animate-title-reveal">
-                {c?.phonesBoxTitle || 'TELEFONES'}
+                <RichTextRenderer as="span" content={c?.phonesBoxTitle || 'TELEFONES'} />
               </h3>
               <div className="space-y-1.5 text-xs text-slate-300 font-sans-body">
                 <p className="font-semibold text-white text-sm">
@@ -175,7 +175,7 @@ export const LocationSection: React.FC<LocationSectionProps> = ({
                 <Mail className="w-6 h-6 text-[#E5C158]" />
               </div>
               <h3 className="font-cinzel text-base font-bold text-white mb-3 uppercase animate-title-reveal">
-                {c?.emailsBoxTitle || 'E-MAILS'}
+                <RichTextRenderer as="span" content={c?.emailsBoxTitle || 'E-MAILS'} />
               </h3>
               <div className="space-y-3 text-xs text-slate-300 font-sans-body">
                 <div>

@@ -12,6 +12,7 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
 }) => {
   const { siteConfig } = useSite();
   const hf = siteConfig.holdingFamiliar;
+  const hl = siteConfig.holdingLanding;
   const s2 = siteConfig.slide2;
 
   const benefitsList = hf?.benefits && hf.benefits.length > 0 ? hf.benefits : [
@@ -99,10 +100,10 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
           <div className="p-8 rounded-2xl bg-[#071122] border border-[#D4AF37]/35 flex flex-col justify-between shadow-xl text-left card-hover-interactive reveal-fade-left">
             <div>
               <span className="text-xs uppercase tracking-wider text-[#E5C158] font-bold block mb-2">
-                {hf?.boxWhatIsTitle || 'O QUE É O PLANEJAMENTO PATRIMONIAL 4.0?'}
+                <RichTextRenderer as="span" content={hf?.boxWhatIsTitle || 'O QUE É O PLANEJAMENTO PATRIMONIAL 4.0?'} />
               </span>
               <h3 className="font-cinzel text-xl sm:text-2xl font-bold text-white mb-4">
-                {hf?.boxWhatIsHeading || 'Metodologia Jurídica Estratégica Multidisciplinar'}
+                <RichTextRenderer as="span" content={hf?.boxWhatIsHeading || 'Metodologia Jurídica Estratégica Multidisciplinar'} />
               </h3>
               <RichTextRenderer
                 content={
@@ -116,7 +117,7 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
             {/* Porque Planejar em Vida conforme Item 40 e 69 */}
             <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/25">
               <h4 className="font-cinzel text-xs font-bold text-[#F6E27A] mb-2 uppercase">
-                {hf?.boxWhyTitle || 'POR QUE PLANEJAR EM VIDA?'}
+                <RichTextRenderer as="span" content={hf?.boxWhyTitle || 'POR QUE PLANEJAR EM VIDA?'} />
               </h4>
               <RichTextRenderer
                 content={
@@ -132,10 +133,10 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
           <div className="p-8 rounded-2xl bg-[#071122] border border-[#D4AF37]/35 shadow-xl flex flex-col justify-between text-left card-hover-interactive reveal-fade-right">
             <div>
               <span className="text-xs uppercase tracking-wider text-[#E5C158] font-bold block mb-2">
-                VANTAGENS EXCLUSIVAS
+                <RichTextRenderer as="span" content={hf?.benefitsKicker || 'VANTAGENS EXCLUSIVAS'} />
               </span>
               <h3 className="font-cinzel text-xl sm:text-2xl font-bold text-white mb-4">
-                {hf?.benefitsTitle || 'Principais Benefícios da Holding Familiar'}
+                <RichTextRenderer as="span" content={hf?.benefitsTitle || 'Principais Benefícios da Holding Familiar'} />
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-200">
                 {benefitsList.map((benefit, i) => (
@@ -149,7 +150,9 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
 
             {/* Link Saiba Mais conforme Item 10 */}
             <div className="pt-6 mt-6 border-t border-[#D4AF37]/20 flex items-center justify-between">
-              <span className="text-xs text-slate-400">Estruturação personalizada para cada família.</span>
+              <span className="text-xs text-slate-400">
+                <RichTextRenderer as="span" content={hf?.benefitsFooter || 'Estruturação personalizada para cada família.'} />
+              </span>
               <button
                 onClick={onGoToLandingPage}
                 className="text-xs font-bold text-[#F6E27A] hover:underline inline-flex items-center gap-1 cursor-pointer group"
@@ -195,55 +198,55 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
                 <tr>
                   <td className="py-3.5 px-4 text-slate-200">ITCD / ITCMD</td>
                   <td className="py-3.5 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                    R$ 75.000,00 (5%)
+                    {hl?.itcmdInventario || 'R$ 75.000,00 (5%)'}
                   </td>
                   <td className="py-3.5 px-4 text-center tabular-nums font-semibold text-white bg-[#D4AF37]/10">
-                    R$ 60.000,00 (4%)
+                    {hl?.itcmdHolding || 'R$ 60.000,00 (4%)'}
                   </td>
                 </tr>
                 <tr>
                   <td className="py-3.5 px-4 text-slate-200">Honorários Advocatícios</td>
                   <td className="py-3.5 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                    R$ 120.000,00 (8%)
+                    {hl?.honorariosInventario || 'R$ 120.000,00 (8%)'}
                   </td>
                   <td className="py-3.5 px-4 text-center tabular-nums font-semibold text-white bg-[#D4AF37]/10">
-                    R$ 70.000,00
+                    {hl?.honorariosHolding || 'R$ 70.000,00'}
                   </td>
                 </tr>
                 <tr>
                   <td className="py-3.5 px-4 text-slate-200">Custas de Cartório</td>
                   <td className="py-3.5 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                    R$ 12.000,00
+                    {hl?.custasInventario || 'R$ 12.000,00'}
                   </td>
                   <td className="py-3.5 px-4 text-center tabular-nums font-semibold text-[#25D366] bg-[#D4AF37]/10">
-                    R$ 0,00
+                    {hl?.custasHolding || 'R$ 0,00'}
                   </td>
                 </tr>
                 <tr>
                   <td className="py-3.5 px-4 text-slate-200">Certidões</td>
                   <td className="py-3.5 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                    R$ 3.000,00
+                    {hl?.certidoesInventario || 'R$ 3.000,00'}
                   </td>
                   <td className="py-3.5 px-4 text-center tabular-nums font-semibold text-[#25D366] bg-[#D4AF37]/10">
-                    R$ 0,00
+                    {hl?.certidoesHolding || 'R$ 0,00'}
                   </td>
                 </tr>
                 <tr>
                   <td className="py-3.5 px-4 text-slate-200">I.R. Ganho de Capital</td>
                   <td className="py-3.5 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                    R$ 75.000,00
+                    {hl?.ganhoCapitalInventario || 'R$ 75.000,00'}
                   </td>
                   <td className="py-3.5 px-4 text-center tabular-nums font-semibold text-[#25D366] bg-[#D4AF37]/10">
-                    R$ 0,00
+                    {hl?.ganhoCapitalHolding || 'R$ 0,00'}
                   </td>
                 </tr>
                 <tr>
                   <td className="py-3.5 px-4 text-slate-200">Registro de Imóveis</td>
                   <td className="py-3.5 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                    R$ 12.000,00
+                    {hl?.registroInventario || 'R$ 12.000,00'}
                   </td>
                   <td className="py-3.5 px-4 text-center tabular-nums font-semibold text-white bg-[#D4AF37]/10">
-                    R$ 3.000,00
+                    {hl?.registroHolding || 'R$ 3.000,00'}
                   </td>
                 </tr>
                 <tr className="border-t-2 border-[#D4AF37]/50 font-bold text-sm bg-[#0E1F3D]/80">
@@ -251,21 +254,21 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
                     Custo Total
                   </td>
                   <td className="py-4 px-4 text-center tabular-nums text-red-400 bg-red-950/40 border-x border-[#D4AF37]/20 text-sm sm:text-base">
-                    R$ 297.000,00
+                    {hl?.totalInventario || 'R$ 297.000,00'}
                   </td>
                   <td className="py-4 px-4 text-center tabular-nums text-[#F6E27A] bg-[#D4AF37]/25 text-base sm:text-lg">
-                    R$ 133.000,00
+                    {hl?.totalHolding || 'R$ 133.000,00'}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          {/* Economia com a Holding Familiar conforme Item 10 */}
+          {/* Economia com a Holding Familiar conforme Item 10 e 128-IV */}
           <div className="mt-6 p-4 rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
             <div>
               <p className="text-white text-xs sm:text-sm font-bold uppercase font-cinzel">
-                Economia com a Holding Familiar
+                <RichTextRenderer as="span" content={hf?.savingsBoxTitle || 'Economia com a Holding Familiar'} />
               </p>
               <RichTextRenderer
                 content={hf?.tableSavingsText || 'Preservação imediata de patrimônio e liquidez para as próximas gerações.'}
@@ -274,10 +277,10 @@ export const HoldingFamiliarSection: React.FC<HoldingFamiliarSectionProps> = ({
             </div>
             <div className="text-right">
               <span className="text-[#25D366] font-cinzel font-black text-xl sm:text-2xl block">
-                {s2?.savingsAmount || 'R$ 164.000,00'}
+                {hl?.economiaValor || s2?.savingsAmount || 'R$ 164.000,00'}
               </span>
               <span className="text-xs text-white font-semibold block">
-                correspondente a {s2?.savingsPercentage || '55,21%'}
+                correspondente a {hl?.economiaPercentual || s2?.savingsPercentage || '55,21%'}
               </span>
             </div>
           </div>

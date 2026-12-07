@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import {
   SiteConfig,
   ConsultationRequest,
@@ -16,6 +16,20 @@ import { cleanAndFormatPhone, getCleanWhatsAppDigits } from '../utils/phoneUtils
 import { parsePublicationDate } from '../utils/richTextUtils';
 import { OFFICIAL_PUBLICATIONS_2024_2025 } from '../data/officialPublications2024_2025';
 import { saveSiteConfigToFirebase, subscribeToSiteConfig, saveLeadToFirebase } from '../lib/firebase';
+
+export const DEFAULT_NAV_LINKS: { label: string; href: string }[] = [
+  { label: 'Home', href: '#' },
+  { label: 'Presença Nacional', href: '#presenca-nacional' },
+  { label: 'Legado Centenário', href: '#legado' },
+  { label: 'Dr. Aldo Leão', href: '#head-juridico' },
+  { label: 'Atuação', href: '#areas-atuacao' },
+  { label: 'Soluções de Excelência', href: '#solucoes-excelencia' },
+  { label: 'Consulta Digital', href: '#consulta-digital' },
+  { label: 'Planejamento Patrimonial', href: '#holding-familiar' },
+  { label: 'Publicações', href: '#publicacoes' },
+  { label: 'Livros Digitais', href: '#livros' },
+  { label: 'Contato', href: '#contato' },
+];
 
 const DEFAULT_PRACTICE_AREAS: PracticeArea[] = [
   {
@@ -630,7 +644,9 @@ const DEFAULT_CONFIG: SiteConfig = {
     logoSubtitle: 'Advocacia Estratégica',
     logoImageUrl: '/img/logo.png',
     btnConsultation: 'Consulta Digital',
-    oabNumber: 'OAB/RS 48.452'
+    oabNumber: 'OAB/RS 48.452',
+    menuItems: DEFAULT_NAV_LINKS,
+    landingBackLabel: 'Voltar'
   },
   hero: {
     heroImageUrl: '/img/novofundohero.jpg',
@@ -687,6 +703,9 @@ const DEFAULT_CONFIG: SiteConfig = {
     officeHours: 'De 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.',
     boxVirtualTitle: 'ATENDIMENTO VIRTUAL BRASIL',
     boxVirtualText: 'Nosso atendimento em todo o território nacional é feito com hora marcada, mediante prévio agendamento pelo WhatsApp, de 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.',
+    boxOfficeTitle: 'ESCRITÓRIO DIGITAL BRASIL',
+    boxOfficeSubtitle: 'PORTO ALEGRE/RS',
+    boxOfficeFooter: 'Escritório Central',
     spAddress: 'Av. Cel. Lucas de Oliveira, 1255/502, Bairro Bela Vista, CEP 90440-011, Porto Alegre - RS',
     bsbAddress: 'Atendimento Virtual Especializado com Hora Marcada em Todo o Brasil',
     cwbAddress: 'Escritório Digital Brasil · Atendimento em Todo o Território Nacional',
@@ -926,9 +945,11 @@ const DEFAULT_CONFIG: SiteConfig = {
     boxWhatIsTitle: 'O QUE É O PLANEJAMENTO PATRIMONIAL 4.0?',
     boxWhatIsHeading: 'Metodologia Jurídica Estratégica Multidisciplinar',
     boxWhatIsText: 'O Planejamento Patrimonial e Empresarial 4.0 é uma metodologia jurídica avançada, legal e estratégica desenvolvida por advogados especialistas para organizar, proteger e perpetuar patrimônios e empresas por meio de soluções preventivas, reduzindo riscos e vulnerabilidades juridicamente, com o objetivo de perpetuar negócios e patrimônios familiares para as futuras gerações. Sua estruturação integra instrumentos de Direito Societário, Direito Empresarial, Direito Civil (Contratos Estratégicos, Família e Sucessões), Direito Imobiliário e Governança Familiar.',
-    boxWhyTitle: 'Por Que Planejar em Vida?',
+    boxWhyTitle: 'POR QUE PLANEJAR EM VIDA?',
     boxWhyText: 'Permite que decisões patrimoniais e empresariais sejam tomadas em vida, de forma organizada, estratégica e com segurança jurídica, eliminando brigas entre herdeiros e disputas de bens, a alta perda patrimonial e financeira dos herdeiros no inventário (em média de 40% do patrimônio inventariado), evita a comunicação e a partilha das cotas sociais dos herdeiros no divórcio e na dissolução de união estável, evita a venda forçada e rápida de bens com deságio médio de 20% do valor de mercado para quitar o inventário e etc.',
+    benefitsKicker: 'VANTAGENS EXCLUSIVAS',
     benefitsTitle: 'Principais Benefícios da Holding Familiar',
+    benefitsFooter: 'Estruturação personalizada para cada família.',
     benefits: [
       'Proteção Jurídica Patrimonial e Empresarial',
       'Evita a Alta Perda Patrimonial dos herdeiros no Inventário (média de 40% do patrimônio)',
@@ -941,7 +962,8 @@ const DEFAULT_CONFIG: SiteConfig = {
     ],
     tableTitle: 'INVENTÁRIO x HOLDING FAMILIAR',
     tableSubtitle: 'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.',
-    tableSavingsText: 'R$ 164.000,00 (correspondente a 55,21%)'
+    savingsBoxTitle: 'Economia com a Holding Familiar',
+    tableSavingsText: 'Preservação imediata de patrimônio e liquidez para as próximas gerações.'
   },
   practiceAreasHeader: {
     kicker: 'SOLUÇÕES JURÍDICAS DE ALTA PERFORMANCE',
@@ -1082,9 +1104,14 @@ const INITIAL_LEADS: ConsultationRequest[] = [
   }
 ];
 
+export type CloudSyncStatus = 'synced' | 'syncing' | 'error';
+
 interface SiteContextType {
   siteConfig: SiteConfig;
   leads: ConsultationRequest[];
+  cloudSyncStatus: CloudSyncStatus;
+  cloudSyncError: string | null;
+  forceCloudSync: () => Promise<boolean>;
   addLead: (lead: Omit<ConsultationRequest, 'id' | 'createdAt' | 'status'>) => void;
   updateLeadStatus: (id: string, status: LeadStatus) => void;
   updateLeadNotes: (id: string, notes: string) => void;
@@ -1094,6 +1121,7 @@ interface SiteContextType {
 }
 
 const CURRENT_CONFIG_KEY = 'aldoleao_site_config_v26';
+const SYNC_META_KEY = 'aldoleao_sync_meta';
 
 // Repara tags HTML corrompidas pelo usuário ou por edições antigas (ex: >span style="..." ou &lt;span... ou &nbsp;) sem remover formatações válidas de negrito e dourado
 const repairCorruptedHtmlTags = (raw?: string): string => {
@@ -1415,6 +1443,17 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
 
   next.digitalBooks = mergedBooks.sort((a, b) => (a.publicationOrder || 0) - (b.publicationOrder || 0));
 
+  if (next.navbar) {
+    if (!next.navbar.menuItems || !Array.isArray(next.navbar.menuItems) || next.navbar.menuItems.length === 0) {
+      next.navbar.menuItems = DEFAULT_NAV_LINKS;
+    }
+    if (!next.navbar.landingBackLabel) {
+      next.navbar.landingBackLabel = 'Voltar';
+    }
+  } else {
+    next.navbar = DEFAULT_CONFIG.navbar;
+  }
+
   // 8. Contato: Garante que os campos dos boxes Telefones, E-mails e Rodapé Institucional estejam sempre populados
   if (next.contact) {
     if (!next.contact.phonesBoxTitle) next.contact.phonesBoxTitle = DEFAULT_CONFIG.contact.phonesBoxTitle;
@@ -1422,8 +1461,20 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
     if (!next.contact.phonesCtaText) next.contact.phonesCtaText = DEFAULT_CONFIG.contact.phonesCtaText;
     if (!next.contact.emailsBoxTitle) next.contact.emailsBoxTitle = DEFAULT_CONFIG.contact.emailsBoxTitle;
     if (!next.contact.emailsBoxFooter) next.contact.emailsBoxFooter = DEFAULT_CONFIG.contact.emailsBoxFooter;
-    if (! next.contact.footerParagraph1) next.contact.footerParagraph1 = DEFAULT_CONFIG.contact.footerParagraph1;
+    if (!next.contact.boxOfficeTitle) next.contact.boxOfficeTitle = DEFAULT_CONFIG.contact.boxOfficeTitle;
+    if (!next.contact.boxOfficeSubtitle) next.contact.boxOfficeSubtitle = DEFAULT_CONFIG.contact.boxOfficeSubtitle;
+    if (!next.contact.boxOfficeFooter) next.contact.boxOfficeFooter = DEFAULT_CONFIG.contact.boxOfficeFooter;
+    if (!next.contact.footerParagraph1) next.contact.footerParagraph1 = DEFAULT_CONFIG.contact.footerParagraph1;
     if (!next.contact.footerParagraph2) next.contact.footerParagraph2 = DEFAULT_CONFIG.contact.footerParagraph2;
+  }
+
+  if (next.holdingFamiliar) {
+    if (!next.holdingFamiliar.benefitsKicker) next.holdingFamiliar.benefitsKicker = DEFAULT_CONFIG.holdingFamiliar?.benefitsKicker;
+    if (!next.holdingFamiliar.benefitsFooter) next.holdingFamiliar.benefitsFooter = DEFAULT_CONFIG.holdingFamiliar?.benefitsFooter;
+    if (!next.holdingFamiliar.savingsBoxTitle) next.holdingFamiliar.savingsBoxTitle = DEFAULT_CONFIG.holdingFamiliar?.savingsBoxTitle;
+    if (!next.holdingFamiliar.tableSavingsText || !next.holdingFamiliar.tableSavingsText.trim()) {
+      next.holdingFamiliar.tableSavingsText = DEFAULT_CONFIG.holdingFamiliar?.tableSavingsText;
+    }
   }
 
   return deepSanitizeConfigStrings(next);
@@ -1505,15 +1556,10 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
           })
           : DEFAULT_DIGITAL_BOOKS;
 
-        // Assegura que as frases douradas oficiais de Soluções de Excelência estejam sempre atualizadas (Itens 30 a 37 e 59)
-        const excellenceSolutions = DEFAULT_EXCELLENCE_SOLUTIONS.map(defSol => {
-          const userSol = (parsed.excellenceSolutions || []).find((s: any) => s.id === defSol.id || s.number === defSol.number);
-          return {
-            ...defSol,
-            ...(userSol || {}),
-            subtitle: userSol?.subtitle || defSol.subtitle
-          };
-        });
+        // Preserva integralmente as soluções de excelência salvas (permite adicionar, editar e excluir sem resetar ao recarregar - Item 129)
+        const excellenceSolutions = (parsed.excellenceSolutions && Array.isArray(parsed.excellenceSolutions) && parsed.excellenceSolutions.length > 0)
+          ? parsed.excellenceSolutions
+          : DEFAULT_EXCELLENCE_SOLUTIONS;
 
         const centennialLegacy = { ...DEFAULT_CONFIG.centennialLegacy, ...(parsed.centennialLegacy || {}) };
         if (centennialLegacy.events && centennialLegacy.events.length > 0) {
@@ -1575,51 +1621,130 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return INITIAL_LEADS;
   });
 
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>('syncing');
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const latestConfigRef = useRef<SiteConfig>(siteConfig);
+
+  useEffect(() => {
+    latestConfigRef.current = siteConfig;
+  }, [siteConfig]);
+
+  const readSyncMeta = (): { localUpdatedAt: string; pendingCloudSync: boolean } | null => {
+    try {
+      const raw = localStorage.getItem(SYNC_META_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch {
+      // ignora erro de localStorage
+    }
+    return null;
+  };
+
+  const writeSyncMeta = (meta: { localUpdatedAt: string; pendingCloudSync: boolean }) => {
+    try {
+      localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+    } catch {
+      // ignora erro de localStorage
+    }
+  };
+
+  const formatSyncError = (errorCode?: string, errorMessage?: string): string => {
+    if (errorCode === 'permission-denied' || (errorMessage && errorMessage.toLowerCase().includes('permission'))) {
+      return 'Permissão negada no Firebase Firestore (regras expiradas ou bloqueadas). Atualize as regras no Console do Firebase para liberar a sincronização entre notebook e celular.';
+    }
+    return errorMessage || 'Falha de conexão com a nuvem Firebase.';
+  };
+
+  const forceCloudSync = async (): Promise<boolean> => {
+    setCloudSyncStatus('syncing');
+    const res = await saveSiteConfigToFirebase(latestConfigRef.current);
+    if (res.ok) {
+      writeSyncMeta({ localUpdatedAt: new Date().toISOString(), pendingCloudSync: false });
+      setCloudSyncStatus('synced');
+      setCloudSyncError(null);
+      return true;
+    }
+    setCloudSyncStatus('error');
+    setCloudSyncError(formatSyncError(res.errorCode, res.errorMessage));
+    return false;
+  };
+
   // Sincronização em tempo real na nuvem via Firebase Firestore
   useEffect(() => {
-    const unsubscribe = subscribeToSiteConfig((cloudConfig) => {
-      if (cloudConfig && typeof cloudConfig === 'object') {
-        setSiteConfig(prev => {
-          // Merge seguro para não perder nenhuma chave oficial e reparar dados antigos da nuvem
-          const merged: SiteConfig = repairSiteConfig({
-            ...prev,
-            ...cloudConfig,
-            navbar: { ...(prev.navbar || {}), ...(cloudConfig.navbar || {}) },
-            hero: { ...(prev.hero || {}), ...(cloudConfig.hero || {}) },
-            slide2: { ...(prev.slide2 || {}), ...(cloudConfig.slide2 || {}) },
-            contact: normalizeContactConfig({ ...(prev.contact || {}), ...(cloudConfig.contact || {}) }),
-            founder: normalizeFounderConfig({ ...(prev.founder || {}), ...(cloudConfig.founder || {}) }),
-            nationalPresence: { ...(prev.nationalPresence || {}), ...(cloudConfig.nationalPresence || {}) },
-            centennialLegacy: { ...(prev.centennialLegacy || {}), ...(cloudConfig.centennialLegacy || {}) },
-            holdingFamiliar: { ...(prev.holdingFamiliar || {}), ...(cloudConfig.holdingFamiliar || {}) },
-            digitalConsultation: { ...(prev.digitalConsultation || {}), ...(cloudConfig.digitalConsultation || {}) },
-            footer: { ...(prev.footer || {}), ...(cloudConfig.footer || {}) },
-            academiaLeao: { ...(prev.academiaLeao || {}), ...(cloudConfig.academiaLeao || {}) },
-            holdingLanding: { ...(prev.holdingLanding || DEFAULT_HOLDING_LANDING), ...(cloudConfig.holdingLanding || {}) },
-            gestaoJuridica: { ...(prev.gestaoJuridica || DEFAULT_GESTAO_JURIDICA), ...(cloudConfig.gestaoJuridica || {}) },
-            booksSection: { ...(prev.booksSection || DEFAULT_CONFIG.booksSection), ...(cloudConfig.booksSection || {}) },
-            publicationsSection: { ...(prev.publicationsSection || DEFAULT_CONFIG.publicationsSection), ...(cloudConfig.publicationsSection || {}) },
-            practiceAreasHeader: { ...(prev.practiceAreasHeader || DEFAULT_CONFIG.practiceAreasHeader), ...(cloudConfig.practiceAreasHeader || {}) },
-            excellenceSolutionsHeader: { ...(prev.excellenceSolutionsHeader || DEFAULT_CONFIG.excellenceSolutionsHeader), ...(cloudConfig.excellenceSolutionsHeader || {}) },
-            urgentHotline: { ...(prev.urgentHotline || DEFAULT_CONFIG.urgentHotline), ...(cloudConfig.urgentHotline || {}) },
-            articleSignature: { ...(prev.articleSignature || DEFAULT_CONFIG.articleSignature), ...(cloudConfig.articleSignature || {}) },
-            practiceAreas: (cloudConfig.practiceAreas && cloudConfig.practiceAreas.length > 0)
-              ? cloudConfig.practiceAreas
-              : prev.practiceAreas,
-            excellenceSolutions: (cloudConfig.excellenceSolutions && cloudConfig.excellenceSolutions.length > 0)
-              ? cloudConfig.excellenceSolutions
-              : prev.excellenceSolutions,
-            digitalBooks: (cloudConfig.digitalBooks && cloudConfig.digitalBooks.length > 0)
-              ? cloudConfig.digitalBooks
-              : prev.digitalBooks,
-            publications: (cloudConfig.publications && cloudConfig.publications.length > 0)
-              ? cloudConfig.publications
-              : prev.publications,
+    const unsubscribe = subscribeToSiteConfig(
+      (cloudConfig) => {
+        if (cloudConfig && typeof cloudConfig === 'object') {
+          const syncMeta = readSyncMeta();
+          const cloudUpdatedAt = (cloudConfig as any)._updatedAt || '';
+
+          // Se houver edições locais mais recentes aguardando sincronização na nuvem,
+          // não sobrescreve o estado local com dados antigos e envia as alterações locais para a nuvem
+          if (
+            syncMeta?.pendingCloudSync &&
+            syncMeta.localUpdatedAt &&
+            (!cloudUpdatedAt || syncMeta.localUpdatedAt > cloudUpdatedAt)
+          ) {
+            setCloudSyncStatus('syncing');
+            saveSiteConfigToFirebase(latestConfigRef.current).then((res) => {
+              if (res.ok) {
+                writeSyncMeta({ localUpdatedAt: syncMeta.localUpdatedAt, pendingCloudSync: false });
+                setCloudSyncStatus('synced');
+                setCloudSyncError(null);
+              } else {
+                setCloudSyncStatus('error');
+                setCloudSyncError(formatSyncError(res.errorCode, res.errorMessage));
+              }
+            });
+            return;
+          }
+
+          setSiteConfig((prev) => {
+            // Merge seguro para não perder nenhuma chave oficial e reparar dados antigos da nuvem
+            const merged: SiteConfig = repairSiteConfig({
+              ...prev,
+              ...cloudConfig,
+              navbar: { ...(prev.navbar || {}), ...(cloudConfig.navbar || {}) },
+              hero: { ...(prev.hero || {}), ...(cloudConfig.hero || {}) },
+              slide2: { ...(prev.slide2 || {}), ...(cloudConfig.slide2 || {}) },
+              contact: normalizeContactConfig({ ...(prev.contact || {}), ...(cloudConfig.contact || {}) }),
+              founder: normalizeFounderConfig({ ...(prev.founder || {}), ...(cloudConfig.founder || {}) }),
+              nationalPresence: { ...(prev.nationalPresence || {}), ...(cloudConfig.nationalPresence || {}) },
+              centennialLegacy: { ...(prev.centennialLegacy || {}), ...(cloudConfig.centennialLegacy || {}) },
+              holdingFamiliar: { ...(prev.holdingFamiliar || {}), ...(cloudConfig.holdingFamiliar || {}) },
+              digitalConsultation: { ...(prev.digitalConsultation || {}), ...(cloudConfig.digitalConsultation || {}) },
+              footer: { ...(prev.footer || {}), ...(cloudConfig.footer || {}) },
+              academiaLeao: { ...(prev.academiaLeao || {}), ...(cloudConfig.academiaLeao || {}) },
+              holdingLanding: { ...(prev.holdingLanding || DEFAULT_HOLDING_LANDING), ...(cloudConfig.holdingLanding || {}) },
+              gestaoJuridica: { ...(prev.gestaoJuridica || DEFAULT_GESTAO_JURIDICA), ...(cloudConfig.gestaoJuridica || {}) },
+              booksSection: { ...(prev.booksSection || DEFAULT_CONFIG.booksSection), ...(cloudConfig.booksSection || {}) },
+              publicationsSection: { ...(prev.publicationsSection || DEFAULT_CONFIG.publicationsSection), ...(cloudConfig.publicationsSection || {}) },
+              practiceAreasHeader: { ...(prev.practiceAreasHeader || DEFAULT_CONFIG.practiceAreasHeader), ...(cloudConfig.practiceAreasHeader || {}) },
+              excellenceSolutionsHeader: { ...(prev.excellenceSolutionsHeader || DEFAULT_CONFIG.excellenceSolutionsHeader), ...(cloudConfig.excellenceSolutionsHeader || {}) },
+              urgentHotline: { ...(prev.urgentHotline || DEFAULT_CONFIG.urgentHotline), ...(cloudConfig.urgentHotline || {}) },
+              articleSignature: { ...(prev.articleSignature || DEFAULT_CONFIG.articleSignature), ...(cloudConfig.articleSignature || {}) },
+              practiceAreas: (cloudConfig.practiceAreas && cloudConfig.practiceAreas.length > 0)
+                ? cloudConfig.practiceAreas
+                : prev.practiceAreas,
+              excellenceSolutions: (cloudConfig.excellenceSolutions && cloudConfig.excellenceSolutions.length > 0)
+                ? cloudConfig.excellenceSolutions
+                : prev.excellenceSolutions,
+              digitalBooks: (cloudConfig.digitalBooks && cloudConfig.digitalBooks.length > 0)
+                ? cloudConfig.digitalBooks
+                : prev.digitalBooks,
+              publications: (cloudConfig.publications && cloudConfig.publications.length > 0)
+                ? cloudConfig.publications
+                : prev.publications,
+            });
+            return merged;
           });
-          return merged;
-        });
+          setCloudSyncStatus('synced');
+          setCloudSyncError(null);
+        }
+      },
+      (err) => {
+        setCloudSyncStatus('error');
+        setCloudSyncError(formatSyncError(err?.code, err?.message));
       }
-    });
+    );
 
     return () => {
       if (typeof unsubscribe === 'function') {
@@ -1673,20 +1798,43 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateSiteConfig = (newConfig: Partial<SiteConfig>) => {
-    setSiteConfig(prev => {
+    const now = new Date().toISOString();
+    writeSyncMeta({ localUpdatedAt: now, pendingCloudSync: true });
+    setCloudSyncStatus('syncing');
+
+    setSiteConfig((prev) => {
       const merged = repairSiteConfig({ ...prev, ...newConfig });
+      latestConfigRef.current = merged;
       // Sincroniza imediatamente na nuvem Firebase Firestore já ordenado cronologicamente e higienizado
-      saveSiteConfigToFirebase(merged).catch(err => {
-        console.warn('[Firebase] Não foi possível sincronizar alterações na nuvem:', err);
+      saveSiteConfigToFirebase(merged).then((res) => {
+        if (res.ok) {
+          writeSyncMeta({ localUpdatedAt: now, pendingCloudSync: false });
+          setCloudSyncStatus('synced');
+          setCloudSyncError(null);
+        } else {
+          setCloudSyncStatus('error');
+          setCloudSyncError(formatSyncError(res.errorCode, res.errorMessage));
+        }
       });
       return merged;
     });
   };
 
   const resetSiteConfigToDefault = () => {
+    const now = new Date().toISOString();
+    writeSyncMeta({ localUpdatedAt: now, pendingCloudSync: true });
+    setCloudSyncStatus('syncing');
     setSiteConfig(DEFAULT_CONFIG);
-    saveSiteConfigToFirebase(DEFAULT_CONFIG).catch(err => {
-      console.warn('[Firebase] Não foi possível sincronizar reset na nuvem:', err);
+    latestConfigRef.current = DEFAULT_CONFIG;
+    saveSiteConfigToFirebase(DEFAULT_CONFIG).then((res) => {
+      if (res.ok) {
+        writeSyncMeta({ localUpdatedAt: now, pendingCloudSync: false });
+        setCloudSyncStatus('synced');
+        setCloudSyncError(null);
+      } else {
+        setCloudSyncStatus('error');
+        setCloudSyncError(formatSyncError(res.errorCode, res.errorMessage));
+      }
     });
   };
 
@@ -1695,6 +1843,9 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         siteConfig,
         leads,
+        cloudSyncStatus,
+        cloudSyncError,
+        forceCloudSync,
         addLead,
         updateLeadStatus,
         updateLeadNotes,

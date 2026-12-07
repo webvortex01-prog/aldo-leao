@@ -1,6 +1,6 @@
 import React from 'react';
 import { Logo } from './Logo';
-import { useSite } from '../context/SiteContext';
+import { useSite, DEFAULT_NAV_LINKS } from '../context/SiteContext';
 import { cleanAndFormatPhone, getCleanWhatsAppDigits } from '../utils/phoneUtils';
 
 interface FooterProps {
@@ -24,19 +24,9 @@ export const Footer: React.FC<FooterProps> = ({
 
   const officialWhatsApp = getCleanWhatsAppDigits(c?.whatsappNumber, '5551998088998');
 
-    const navLinks = [
-    { label: 'Home', href: '#' },
-    { label: 'Presença Nacional Digital', href: '#presenca-nacional' },
-    { label: 'Legado Centenário', href: '#legado' },
-    { label: 'Dr. Aldo Leão', href: '#head-juridico' },
-    { label: 'Áreas de Atuação', href: '#areas-atuacao' },
-    { label: 'Soluções de Excelência', href: '#solucoes-excelencia' },
-    { label: 'Consulta Digital', href: '#consulta-digital' },
-    { label: 'Planejamento Patrimonial 4.0', href: '#holding-familiar' },
-    { label: 'Publicações Jurídicas', href: '#publicacoes' },
-    { label: 'Livros Digitais', href: '#livros' },
-    { label: 'Contato', href: '#contato' },
-  ];
+  const navLinks = (siteConfig?.navbar?.menuItems && siteConfig.navbar.menuItems.length > 0)
+    ? siteConfig.navbar.menuItems
+    : DEFAULT_NAV_LINKS;
 
   const handleNavClick = (href: string) => {
     if (href === '#') {

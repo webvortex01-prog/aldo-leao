@@ -176,14 +176,14 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
       {/* 1. Top Bar / Cabeçalho da Landing Page conforme Item 63, Item XIV e Item i */}
       <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-[#D4AF37]/20 bg-[#050B14]/95 backdrop-blur-md shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          {/* Esquerda: Botão Voltar */}
+          {/* Esquerda: Botão Voltar (Editável no CMS - Item 134) */}
           <div className="flex items-center gap-3">
             <button
               onClick={onBackToSite}
               className="p-2.5 rounded-lg bg-[#071122] border border-[#D4AF37]/35 text-[#F6E27A] hover:bg-[#0E1F3D] hover:border-[#D4AF37] transition-all flex items-center gap-2 text-xs font-bold uppercase tracking-wider cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Voltar</span>
+              <span>{siteConfig.navbar?.landingBackLabel || 'Voltar'}</span>
             </button>
           </div>
 
@@ -191,10 +191,10 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
           <div className="flex items-center gap-4">
             <div className="flex flex-col text-right">
               <span className="font-cinzel text-xs sm:text-sm font-bold text-[#E5C158] uppercase tracking-wider">
-                ALDO LEÃO
+                {siteConfig.navbar?.logoTitle || 'ALDO LEÃO'}
               </span>
               <span className="font-cinzel text-[10px] sm:text-xs font-black text-white uppercase tracking-wider">
-                ADVOCACIA ESTRATÉGICA
+                {siteConfig.navbar?.logoSubtitle || 'ADVOCACIA ESTRATÉGICA'}
               </span>
             </div>
           </div>

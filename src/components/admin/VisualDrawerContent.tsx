@@ -22,7 +22,7 @@ import {
   Clock,
   Calendar
 } from 'lucide-react';
-import { useSite } from '../../context/SiteContext';
+import { useSite, DEFAULT_NAV_LINKS } from '../../context/SiteContext';
 import { ImageUploadField } from './ImageUploadField';
 import { cleanAndFormatPhone, getCleanWhatsAppDigits } from '../../utils/phoneUtils';
 import { PracticeArea, ExcellenceSolution, DigitalBook, Publication } from '../../types';
@@ -60,6 +60,10 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
 }) => {
   const { siteConfig, updateSiteConfig } = useSite();
   const [holdingSubTab, setHoldingSubTab] = useState<'section' | 'landing'>('section');
+  const [pubSearchQuery, setPubSearchQuery] = useState('');
+  const [pubTypeFilter, setPubTypeFilter] = useState<'todas' | 'artigo' | 'noticia'>('todas');
+  const [editingPubId, setEditingPubId] = useState<string | null>(null);
+  const [showAllPubsExpanded, setShowAllPubsExpanded] = useState(false);
 
   // Helpers para gerenciamento de itens dinâmicos
   const handleAddTimelineEvent = () => {
@@ -178,6 +182,8 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
     updateSiteConfig({
       publications: [newPub, ...(siteConfig.publications || [])]
     });
+    setEditingPubId(newPub.id);
+    setShowAllPubsExpanded(false);
   };
 
   const handleRemovePublication = (index: number) => {
@@ -453,6 +459,59 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                   navbar: { ...(siteConfig.navbar || {}), btnConsultation: e.target.value }
                 })}
                 className="w-full px-3 py-2 rounded-xl bg-[#050B14] border border-slate-700 text-white text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Menus de Navegação Editáveis (Item 134) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-2.5">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span className="text-xs font-bold text-[#F6E27A] uppercase tracking-wider">
+                Menus do Site & Landing Page (Item 134)
+              </span>
+              <button
+                type="button"
+                onClick={() => updateSiteConfig({
+                  navbar: { ...(siteConfig.navbar || {}), menuItems: DEFAULT_NAV_LINKS, landingBackLabel: 'Voltar' }
+                })}
+                className="text-[10px] text-slate-400 hover:text-[#F6E27A] underline cursor-pointer"
+              >
+                Restaurar Padrão
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(siteConfig.navbar?.menuItems && siteConfig.navbar.menuItems.length > 0
+                ? siteConfig.navbar.menuItems
+                : DEFAULT_NAV_LINKS
+              ).map((item, idx) => (
+                <div key={item.href || idx}>
+                  <label className="block text-[10px] text-slate-400 mb-0.5">Menu {idx + 1}</label>
+                  <input
+                    type="text"
+                    value={item.label}
+                    onChange={(e) => {
+                      const base = (siteConfig.navbar?.menuItems && siteConfig.navbar.menuItems.length > 0
+                        ? [...siteConfig.navbar.menuItems]
+                        : [...DEFAULT_NAV_LINKS]);
+                      base[idx] = { ...base[idx], label: e.target.value };
+                      updateSiteConfig({ navbar: { ...(siteConfig.navbar || {}), menuItems: base } });
+                    }}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#071122] border border-slate-700 text-white text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="pt-2 border-t border-slate-800">
+              <label className="block text-[10px] text-[#F6E27A] font-semibold mb-1">
+                Texto do Botão "Voltar" na Landing Page (/1208/)
+              </label>
+              <input
+                type="text"
+                value={siteConfig.navbar?.landingBackLabel || 'Voltar'}
+                onChange={(e) => updateSiteConfig({
+                  navbar: { ...(siteConfig.navbar || {}), landingBackLabel: e.target.value }
+                })}
+                className="w-full px-2.5 py-1.5 rounded-lg bg-[#071122] border border-[#D4AF37]/40 text-white text-xs"
               />
             </div>
           </div>
@@ -781,11 +840,21 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
               />
             </div>
 
-            {/* Box Sob a Foto Familiar (Item 80) */}
+            {/* Box Sob a Foto Familiar (Item 80 e 119) */}
             <div className="p-3.5 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
               <h5 className="text-[11px] uppercase tracking-wider text-[#F6E27A] font-bold">
-                Box Sob a Foto Familiar (Item 80)
+                Foto & Box Sob a Foto Familiar (Itens 80 e 119)
               </h5>
+              <ImageUploadField
+                label="Imagem do Box no Slide 2 (Acima de 'O Planejamento 4.0 evita a perda patrimonial')"
+                description="Altere livremente a foto do card exibido ao lado direito no Slide 2 (Item 119)."
+                currentValue={siteConfig.slide2?.photoCardImageUrl}
+                defaultValue="/img/holding-familiar-1.jpg"
+                aspectRatio="video"
+                onChange={(newUrl) => updateSiteConfig({
+                  slide2: { ...(siteConfig.slide2 || {}), photoCardImageUrl: newUrl }
+                })}
+              />
               <div>
                 <label className="block text-[10px] text-white font-semibold mb-1">Texto em Branco</label>
                 <input
@@ -2740,25 +2809,25 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
 
               <div className="space-y-3">
                 <RichTextarea
-                  label="Parágrafo 1"
-                  rows={2}
-                  value={siteConfig.holdingFamiliar?.paragraph1 || ''}
+                  label="Parágrafo 1 (Abaixo do Título Holding Familiar - Itens 126 e 128)"
+                  rows={3}
+                  value={siteConfig.holdingFamiliar?.paragraph1 || 'O Planejamento Patrimonial e Empresarial 4.0 via Holding Familiar representa uma nova geração de soluções jurídicas avançadas e especializadas voltadas à proteção patrimonial, estruturação e organização societária, governança familiar e sucessão empresarial.'}
                   onChange={(val) => updateSiteConfig({
                     holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), paragraph1: val }
                   })}
                 />
                 <RichTextarea
-                  label="Parágrafo 2"
-                  rows={2}
-                  value={siteConfig.holdingFamiliar?.paragraph2 || ''}
+                  label="Parágrafo 2 (Abaixo do Título Holding Familiar)"
+                  rows={3}
+                  value={siteConfig.holdingFamiliar?.paragraph2 || 'Muito além da constituição de uma empresa, trata-se de uma modelagem jurídica personalizada, desenvolvida por advogados especialistas, para proteger o patrimônio, fortalecer a gestão dos ativos e assegurar sua perpetuação para as futuras gerações.'}
                   onChange={(val) => updateSiteConfig({
                     holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), paragraph2: val }
                   })}
                 />
                 <RichTextarea
-                  label="Parágrafo 3"
+                  label="Parágrafo 3 (Abaixo do Título Holding Familiar)"
                   rows={2}
-                  value={siteConfig.holdingFamiliar?.paragraph3 || ''}
+                  value={siteConfig.holdingFamiliar?.paragraph3 || 'Cada modelagem estrutural é concebida de forma individualizada, considerando as características do patrimônio, da empresa, da família e dos objetivos do cliente (família).'}
                   onChange={(val) => updateSiteConfig({
                     holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), paragraph3: val }
                   })}
@@ -2798,43 +2867,156 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                 />
               </div>
 
-              {/* Modal / Página Interna da Holding Familiar (Item 69) */}
+              {/* Boxes Metodologia Jurídica & Por Que Planejar em Vida (Item 128-II) */}
               <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3">
                 <span className="text-xs font-bold text-[#F6E27A] uppercase block">
-                  Página Interna / Modal: "SAIBA MAIS" da Holding Familiar (Item 69)
+                  Boxes: "O Que é o Planejamento 4.0?" & "Por Que Planejar em Vida?" (Item 128-II)
                 </span>
-                <input
-                  type="text"
-                  value={siteConfig.holdingFamiliar?.boxWhatIsHeading || 'O QUE É UMA HOLDING FAMILIAR?'}
-                  onChange={(e) => updateSiteConfig({
-                    holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), boxWhatIsHeading: e.target.value }
-                  })}
-                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
-                />
+                <div>
+                  <label className="block text-[10px] text-[#E5C158] font-semibold mb-1">
+                    Frase Dourada Superior ("O QUE É O PLANEJAMENTO PATRIMONIAL 4.0?")
+                  </label>
+                  <input
+                    type="text"
+                    value={siteConfig.holdingFamiliar?.boxWhatIsTitle || 'O QUE É O PLANEJAMENTO PATRIMONIAL 4.0?'}
+                    onChange={(e) => updateSiteConfig({
+                      holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), boxWhatIsTitle: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/50 text-[#F6E27A] text-xs font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-white font-semibold mb-1">
+                    Título do Box ("Metodologia Jurídica Estratégica Multidisciplinar")
+                  </label>
+                  <input
+                    type="text"
+                    value={siteConfig.holdingFamiliar?.boxWhatIsHeading || 'Metodologia Jurídica Estratégica Multidisciplinar'}
+                    onChange={(e) => updateSiteConfig({
+                      holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), boxWhatIsHeading: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
+                  />
+                </div>
                 <RichTextarea
-                  label="Texto: O Que é uma Holding Familiar?"
+                  label="Texto: Metodologia Jurídica Estratégica Multidisciplinar"
                   rows={3}
                   value={siteConfig.holdingFamiliar?.boxWhatIsText || ''}
                   onChange={(val) => updateSiteConfig({
                     holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), boxWhatIsText: val }
                   })}
                 />
-                <input
-                  type="text"
-                  value={siteConfig.holdingFamiliar?.boxWhyTitle || 'POR QUE CONSTITUIR UMA HOLDING?'}
-                  onChange={(e) => updateSiteConfig({
-                    holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), boxWhyTitle: e.target.value }
-                  })}
-                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
-                />
+                <div>
+                  <label className="block text-[10px] text-[#E5C158] font-semibold mb-1">
+                    Frase Dourada: "POR QUE PLANEJAR EM VIDA?"
+                  </label>
+                  <input
+                    type="text"
+                    value={siteConfig.holdingFamiliar?.boxWhyTitle || 'POR QUE PLANEJAR EM VIDA?'}
+                    onChange={(e) => updateSiteConfig({
+                      holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), boxWhyTitle: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/50 text-[#F6E27A] text-xs font-bold"
+                  />
+                </div>
                 <RichTextarea
-                  label="Texto: Por que Constituir uma Holding?"
+                  label="Texto: Por Que Planejar em Vida?"
                   rows={3}
                   value={siteConfig.holdingFamiliar?.boxWhyText || ''}
                   onChange={(val) => updateSiteConfig({
                     holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), boxWhyText: val }
                   })}
                 />
+              </div>
+
+              {/* Box Vantagens Exclusivas (Item 128-III) */}
+              <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#F6E27A] uppercase block">
+                    Box: Vantagens Exclusivas & Benefícios (Item 128-III)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const curr = siteConfig.holdingFamiliar?.benefits || [];
+                      updateSiteConfig({
+                        holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), benefits: [...curr, 'Novo benefício estratégico'] }
+                      });
+                    }}
+                    className="px-2 py-1 rounded bg-[#D4AF37]/20 border border-[#D4AF37] text-[#F6E27A] text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" /> Adicionar Benefício
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-[#E5C158] mb-1">Frase Dourada (VANTAGENS EXCLUSIVAS)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingFamiliar?.benefitsKicker || 'VANTAGENS EXCLUSIVAS'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), benefitsKicker: e.target.value }
+                      })}
+                      className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/40 text-[#F6E27A] text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-white mb-1">Título do Box</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingFamiliar?.benefitsTitle || 'Principais Benefícios da Holding Familiar'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), benefitsTitle: e.target.value }
+                      })}
+                      className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  {(siteConfig.holdingFamiliar?.benefits || []).map((ben, idx) => (
+                    <div key={idx} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={ben}
+                        onChange={(e) => {
+                          const updated = [...(siteConfig.holdingFamiliar?.benefits || [])];
+                          updated[idx] = e.target.value;
+                          updateSiteConfig({ holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), benefits: updated } });
+                        }}
+                        className="flex-1 p-1.5 rounded bg-[#071122] border border-slate-700 text-white text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = (siteConfig.holdingFamiliar?.benefits || []).filter((_, i) => i !== idx);
+                          updateSiteConfig({ holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), benefits: updated } });
+                        }}
+                        className="p-1.5 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer"
+                        title="Remover benefício"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-400 mb-1">Rodapé do Box de Benefícios</label>
+                  <input
+                    type="text"
+                    value={siteConfig.holdingFamiliar?.benefitsFooter || 'Estruturação personalizada para cada família.'}
+                    onChange={(e) => updateSiteConfig({
+                      holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), benefitsFooter: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-slate-200 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Tabela Comparativa de Custos & Box Verde de Economia (Itens 126 e 128-IV) */}
+              <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3">
+                <span className="text-xs font-bold text-[#F6E27A] uppercase block">
+                  Box: Tabela Comparativa de Custos & Box Verde de Economia (Itens 126 e 128-IV)
+                </span>
                 <input
                   type="text"
                   value={siteConfig.holdingFamiliar?.tableTitle || 'CUSTOS: INVENTÁRIO X HOLDING FAMILIAR'}
@@ -2844,7 +3026,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                   className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/50 text-[#F6E27A] text-xs font-bold"
                 />
                 <RichTextarea
-                  label="Subtítulo do Box de Custos (Item 69)"
+                  label="Subtítulo do Box de Custos (Item 69 e 126)"
                   rows={2}
                   value={siteConfig.holdingFamiliar?.tableSubtitle || siteConfig.holdingLanding?.tableSubtitle || 'A título de exemplo, consideramos um patrimônio adquirido por R$ 1.000.000,00, com valor de mercado atual de R$ 1.500.000,00, tem um ganho de capital de R$ 500.000,00.'}
                   onChange={(val) => updateSiteConfig({
@@ -2852,14 +3034,216 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                     holdingLanding: { ...(siteConfig.holdingLanding || {}), tableSubtitle: val }
                   })}
                 />
-                <RichTextarea
-                  label="Texto de Economia no Box de Custos"
-                  rows={2}
-                  value={siteConfig.holdingFamiliar?.tableSavingsText || ''}
-                  onChange={(val) => updateSiteConfig({
-                    holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), tableSavingsText: val }
-                  })}
-                />
+
+                {/* Todos os 6 itens + Totais da Tabela Comparativa */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+                  <div>
+                    <label className="block text-[10px] text-red-300 mb-0.5">ITCD / ITCMD (Inventário)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.itcmdInventario || 'R$ 75.000,00 (5%)'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), itcmdInventario: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#F6E27A] mb-0.5">ITCD / ITCMD (Holding Familiar)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.itcmdHolding || 'R$ 60.000,00 (4%)'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), itcmdHolding: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-red-300 mb-0.5">Honorários (Inventário)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.honorariosInventario || 'R$ 120.000,00 (8%)'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), honorariosInventario: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#F6E27A] mb-0.5">Honorários (Holding Familiar)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.honorariosHolding || 'R$ 70.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), honorariosHolding: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-red-300 mb-0.5">Custas de Cartório (Inventário)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.custasInventario || 'R$ 12.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), custasInventario: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#F6E27A] mb-0.5">Custas de Cartório (Holding Familiar)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.custasHolding || 'R$ 0,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), custasHolding: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-red-300 mb-0.5">Certidões (Inventário)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.certidoesInventario || 'R$ 3.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), certidoesInventario: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#F6E27A] mb-0.5">Certidões (Holding Familiar)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.certidoesHolding || 'R$ 0,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), certidoesHolding: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-red-300 mb-0.5">I.R. Ganho de Capital (Inventário)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.ganhoCapitalInventario || 'R$ 75.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), ganhoCapitalInventario: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#F6E27A] mb-0.5">I.R. Ganho de Capital (Holding)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.ganhoCapitalHolding || 'R$ 0,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), ganhoCapitalHolding: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-red-300 mb-0.5">Registro de Imóveis (Inventário)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.registroInventario || 'R$ 12.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), registroInventario: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#F6E27A] mb-0.5">Registro de Imóveis (Holding)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.registroHolding || 'R$ 3.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), registroHolding: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-red-300 font-bold mb-0.5">Custo Total (Inventário)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.totalInventario || 'R$ 297.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), totalInventario: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-red-500/40 text-xs text-red-300 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-[#F6E27A] font-bold mb-0.5">Custo Total (Holding Familiar)</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingLanding?.totalHolding || 'R$ 133.000,00'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingLanding: { ...(siteConfig.holdingLanding || {}), totalHolding: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-[#D4AF37]/50 text-xs text-[#F6E27A] font-bold"
+                    />
+                  </div>
+                </div>
+
+                {/* Box Verde de Economia Abaixo da Tabela (Item 128-IV) */}
+                <div className="p-3 rounded-lg bg-emerald-950/30 border border-emerald-500/40 space-y-2 pt-2">
+                  <span className="text-[11px] font-bold text-emerald-300 uppercase block">
+                    Box Verde de Economia (Abaixo da Tabela)
+                  </span>
+                  <div>
+                    <label className="block text-[10px] text-white mb-0.5">Título do Box Verde</label>
+                    <input
+                      type="text"
+                      value={siteConfig.holdingFamiliar?.savingsBoxTitle || 'Economia com a Holding Familiar'}
+                      onChange={(e) => updateSiteConfig({
+                        holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), savingsBoxTitle: e.target.value }
+                      })}
+                      className="w-full p-1.5 rounded bg-[#071122] border border-slate-700 text-xs text-white font-bold"
+                    />
+                  </div>
+                  <RichTextarea
+                    label="Texto Verde Descritivo no Box de Economia"
+                    rows={2}
+                    value={siteConfig.holdingFamiliar?.tableSavingsText || 'Preservação imediata de patrimônio e liquidez para as próximas gerações.'}
+                    onChange={(val) => updateSiteConfig({
+                      holdingFamiliar: { ...(siteConfig.holdingFamiliar || {}), tableSavingsText: val }
+                    })}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] text-emerald-300 mb-0.5">Valor da Economia</label>
+                      <input
+                        type="text"
+                        value={siteConfig.holdingLanding?.economiaValor || siteConfig.slide2?.savingsAmount || 'R$ 164.000,00'}
+                        onChange={(e) => updateSiteConfig({
+                          holdingLanding: { ...(siteConfig.holdingLanding || {}), economiaValor: e.target.value },
+                          slide2: { ...(siteConfig.slide2 || {}), savingsAmount: e.target.value }
+                        })}
+                        className="w-full p-1.5 rounded bg-[#071122] border border-emerald-500/40 text-xs text-emerald-300 font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] text-emerald-300 mb-0.5">Percentual de Economia</label>
+                      <input
+                        type="text"
+                        value={siteConfig.holdingLanding?.economiaPercentual || siteConfig.slide2?.savingsPercentage || '55,21%'}
+                        onChange={(e) => updateSiteConfig({
+                          holdingLanding: { ...(siteConfig.holdingLanding || {}), economiaPercentual: e.target.value },
+                          slide2: { ...(siteConfig.slide2 || {}), savingsPercentage: e.target.value }
+                        })}
+                        className="w-full p-1.5 rounded bg-[#071122] border border-emerald-500/40 text-xs text-emerald-300 font-bold"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           ) : (
@@ -3712,9 +4096,167 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
             </p>
           </div>
 
-          {/* LISTA DAS PUBLICAÇÕES CADASTRADAS */}
+          {/* CABEÇALHO & 3 PARÁGRAFOS ABAIXO DO TÍTULO PUBLICAÇÕES JURÍDICAS (Item 125) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3">
+            <span className="text-xs font-bold text-[#E5C158] uppercase block">
+              Cabeçalho & Texto Abaixo do Título "Publicações Jurídicas" (Item 125)
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label className="block text-[10px] text-[#F6E27A] mb-0.5">Kicker Dourado</label>
+                <input
+                  type="text"
+                  value={siteConfig.publicationsSection?.kicker || 'NOTÍCIAS E ARTIGOS JURÍDICOS'}
+                  onChange={(e) => updateSiteConfig({
+                    publicationsSection: { ...(siteConfig.publicationsSection || {}), kicker: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-[#F6E27A]"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-white mb-0.5">Título Branco</label>
+                <input
+                  type="text"
+                  value={siteConfig.publicationsSection?.titleWhite || 'PUBLICAÇÕES'}
+                  onChange={(e) => updateSiteConfig({
+                    publicationsSection: { ...(siteConfig.publicationsSection || {}), titleWhite: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-[#F6E27A] mb-0.5">Destaque Dourado</label>
+                <input
+                  type="text"
+                  value={siteConfig.publicationsSection?.titleGold || 'JURÍDICAS'}
+                  onChange={(e) => updateSiteConfig({
+                    publicationsSection: { ...(siteConfig.publicationsSection || {}), titleGold: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/50 text-xs text-[#F6E27A] font-bold"
+                />
+              </div>
+            </div>
+            <RichTextarea
+              label="Parágrafo 1 (Abaixo do Título Publicações Jurídicas)"
+              rows={2}
+              value={siteConfig.publicationsSection?.paragraph1 ?? 'A produção de conhecimento jurídico faz parte da tradição centenária da ALDO LEÃO ADVOCACIA ESTRATÉGICA.'}
+              onChange={(val) => updateSiteConfig({
+                publicationsSection: { ...(siteConfig.publicationsSection || {}), paragraph1: val }
+              })}
+            />
+            <RichTextarea
+              label="Parágrafo 2 (Abaixo do Título Publicações Jurídicas)"
+              rows={2}
+              value={siteConfig.publicationsSection?.paragraph2 ?? 'Aqui você encontra as notícias importantes e os artigos jurídicos de especialistas em linguagem clara e acessível.'}
+              onChange={(val) => updateSiteConfig({
+                publicationsSection: { ...(siteConfig.publicationsSection || {}), paragraph2: val }
+              })}
+            />
+            <RichTextarea
+              label="Parágrafo 3 (Abaixo do Título Publicações Jurídicas)"
+              rows={2}
+              value={siteConfig.publicationsSection?.paragraph3 ?? 'Nosso compromisso é compartilhar o conhecimento especializado para que você fique atualizado com as novas tendências do cenário jurídico nacional, que impactam a sua vida e o seu legado.'}
+              onChange={(val) => updateSiteConfig({
+                publicationsSection: { ...(siteConfig.publicationsSection || {}), paragraph3: val }
+              })}
+            />
+          </div>
+
+          {/* LISTA COMPLETA INDEXADA DE TODAS AS PUBLICAÇÕES ANTES DO EDITOR (Item 127) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/45 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#F6E27A] uppercase">
+                📚 Índice Completo de Artigos & Notícias ({(siteConfig.publications || []).length}) — Clique p/ Editar ou Excluir
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAllPubsExpanded(!showAllPubsExpanded)}
+                className="text-[10px] px-2 py-1 rounded bg-[#071122] border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+              >
+                {showAllPubsExpanded ? 'Mostrar Apenas Selecionada' : 'Expandir Todas'}
+              </button>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={pubSearchQuery}
+                onChange={(e) => setPubSearchQuery(e.target.value)}
+                placeholder="Buscar artigo ou notícia por título ou data..."
+                className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#071122] border border-slate-700 text-xs text-white"
+              />
+              <select
+                value={pubTypeFilter}
+                onChange={(e) => setPubTypeFilter(e.target.value as any)}
+                className="px-2.5 py-1.5 rounded-lg bg-[#071122] border border-slate-700 text-xs text-slate-200"
+              >
+                <option value="todas">Todas</option>
+                <option value="artigo">Artigos Jurídicos</option>
+                <option value="noticia">Notícias Jurídicas</option>
+              </select>
+            </div>
+            <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+              {(siteConfig.publications || [])
+                .map((p, origIdx) => ({ p, origIdx }))
+                .filter(({ p }) => {
+                  const matchType = pubTypeFilter === 'todas' || p.type === pubTypeFilter;
+                  const q = pubSearchQuery.trim().toLowerCase();
+                  const matchQ = !q || (p.title || '').toLowerCase().includes(q) || (p.date || '').toLowerCase().includes(q);
+                  return matchType && matchQ;
+                })
+                .map(({ p, origIdx }) => {
+                  const isEditingThis = editingPubId === (p.id || String(origIdx));
+                  return (
+                    <div
+                      key={p.id || origIdx}
+                      className={`p-2 rounded-lg border flex items-center justify-between gap-2 text-[11px] ${isEditingThis
+                        ? 'bg-[#0E1F3D] border-[#D4AF37] text-white'
+                        : 'bg-[#071122] border-slate-800 text-slate-200'
+                        }`}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 text-[10px]">
+                          <span className={`px-1.5 py-0.5 rounded font-bold uppercase ${p.type === 'artigo' ? 'bg-[#D4AF37] text-black' : 'bg-slate-800 text-[#F6E27A]'}`}>
+                            {p.type === 'artigo' ? 'Artigo' : 'Notícia'}
+                          </span>
+                          <span className="text-slate-400 tabular-nums">{p.date}</span>
+                        </div>
+                        <p className="font-semibold truncate mt-0.5">{p.title || 'Sem título'}</p>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingPubId(p.id || String(origIdx));
+                            setShowAllPubsExpanded(false);
+                          }}
+                          className="px-2 py-1 rounded bg-[#D4AF37]/20 border border-[#D4AF37]/60 text-[#F6E27A] hover:bg-[#D4AF37] hover:text-black font-bold text-[10px] cursor-pointer"
+                        >
+                          ✏️ Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePublication(origIdx)}
+                          className="px-2 py-1 rounded bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white font-bold text-[10px] cursor-pointer"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+
+          {/* LISTA DOS EDITORES DAS PUBLICAÇÕES SELECIONADAS */}
           <div className="space-y-3 max-h-[560px] overflow-y-auto pr-1">
-            {(siteConfig.publications || []).map((pub, idx) => (
+            {(siteConfig.publications || [])
+              .map((pub, idx) => ({ pub, idx }))
+              .filter(({ pub, idx }) => {
+                if (showAllPubsExpanded) return true;
+                if (editingPubId) return (pub.id || String(idx)) === editingPubId;
+                return idx === 0;
+              })
+              .map(({ pub, idx }) => (
               <div
                 key={pub.id || idx}
                 className={`p-3.5 rounded-xl bg-[#071122] border space-y-3 ${idx === 0 ? 'border-[#D4AF37] ring-1 ring-[#D4AF37]/50 shadow-[0_0_15px_rgba(212,175,55,0.15)]' : 'border-slate-700'
@@ -3863,7 +4405,8 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
             ))}
           </div>
 
-          {/* CABEÇALHO INSTITUCIONAL DA SEÇÃO PUBLICAÇÕES (AO FINAL) */}
+          {/* CABEÇALHO INSTITUCIONAL DA SEÇÃO PUBLICAÇÕES (COMPATIBILIDADE) */}
+          {false && (
           <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3 pt-3">
             <span className="text-xs font-bold text-[#E5C158] uppercase block">
               Configurações do Cabeçalho da Página Publicações Jurídicas (Página 9)
@@ -3912,6 +4455,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
               })}
             />
           </div>
+          )}
         </div>
       )}
 
@@ -4210,8 +4754,47 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
           <div className="border-b border-slate-800 pb-2">
             <h3 className="font-cinzel text-sm font-bold text-white uppercase flex items-center gap-2">
               <PhoneCall className="w-4 h-4 text-[#F6E27A]" />
-              <span>Canais de Atendimento, Telefones & Endereços</span>
+              <span>Página Contato · Cabeçalho, Boxes & Rodapé (Item 132)</span>
             </h3>
+          </div>
+
+          {/* Cabeçalho da Página Contato (Item 132) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-2.5">
+            <span className="text-[11px] font-bold text-[#F6E27A] uppercase block">
+              Cabeçalho & Texto da Página Contato
+            </span>
+            <div>
+              <label className="block text-[10px] text-[#E5C158] font-semibold mb-1">
+                Frase Dourada ("ATENDIMENTO DIGITAL EM TODO O BRASIL")
+              </label>
+              <input
+                type="text"
+                value={siteConfig.contact.sectionKicker || 'ATENDIMENTO DIGITAL EM TODO O BRASIL'}
+                onChange={(e) => updateSiteConfig({
+                  contact: { ...siteConfig.contact, sectionKicker: e.target.value }
+                })}
+                className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/40 text-[#F6E27A] text-xs font-bold"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] text-white font-semibold mb-1">Título Principal (CONTATO)</label>
+              <input
+                type="text"
+                value={siteConfig.contact.sectionTitle || 'CONTATO'}
+                onChange={(e) => updateSiteConfig({
+                  contact: { ...siteConfig.contact, sectionTitle: e.target.value }
+                })}
+                className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
+              />
+            </div>
+            <RichTextarea
+              label="Texto Abaixo do Título ('Escolha o canal de relacionamento...')"
+              rows={2}
+              value={siteConfig.contact.introGold || 'Escolha o canal de relacionamento com a ALDO LEÃO ADVOCACIA ESTRATÉGICA da sua preferência, para o seu atendimento digital em todo o território nacional.'}
+              onChange={(val) => updateSiteConfig({
+                contact: { ...siteConfig.contact, introGold: val }
+              })}
+            />
           </div>
 
           <div>
@@ -4228,109 +4811,229 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Box 1: ATENDIMENTO VIRTUAL BRASIL (Item 132) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-2.5">
+            <span className="text-[11px] font-bold text-[#F6E27A] uppercase block">Box 1 · Atendimento Virtual Brasil</span>
             <div>
-              <label className="block text-xs text-slate-300 font-semibold mb-1">Porto Alegre (Linha 1)</label>
+              <label className="block text-[10px] text-white font-semibold mb-1">Título do Box 1</label>
               <input
                 type="text"
-                value={siteConfig.contact.phonePrimary}
+                value={siteConfig.contact.boxVirtualTitle || 'ATENDIMENTO VIRTUAL BRASIL'}
                 onChange={(e) => updateSiteConfig({
-                  contact: { ...siteConfig.contact, phonePrimary: cleanAndFormatPhone(e.target.value, '(51) 99808-8998') }
+                  contact: { ...siteConfig.contact, boxVirtualTitle: e.target.value }
                 })}
-                className="w-full px-3 py-2 rounded-xl bg-[#050B14] border border-slate-700 text-white text-xs"
+                className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
               />
             </div>
+            <RichTextarea
+              label="Texto do Box 1 (Horários e Agendamento)"
+              rows={3}
+              value={siteConfig.contact.boxVirtualText || 'Nosso atendimento em todo o território nacional é feito com hora marcada, mediante prévio agendamento pelo WhatsApp, de 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.'}
+              onChange={(val) => updateSiteConfig({
+                contact: { ...siteConfig.contact, boxVirtualText: val }
+              })}
+            />
+          </div>
+
+          {/* Box 2: ESCRITÓRIO DIGITAL BRASIL (Item 132) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-2.5">
+            <span className="text-[11px] font-bold text-[#F6E27A] uppercase block">Box 2 · Escritório Digital Brasil</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] text-white mb-0.5">Título do Box 2</label>
+                <input
+                  type="text"
+                  value={siteConfig.contact.boxOfficeTitle || 'ESCRITÓRIO DIGITAL BRASIL'}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, boxOfficeTitle: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-[#E5C158] mb-0.5">Subtítulo Cidade/UF</label>
+                <input
+                  type="text"
+                  value={siteConfig.contact.boxOfficeSubtitle || 'PORTO ALEGRE/RS'}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, boxOfficeSubtitle: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-[#E5C158] text-xs font-bold"
+                />
+              </div>
+            </div>
+            <RichTextarea
+              label="Endereço Sede (Porto Alegre)"
+              rows={2}
+              value={siteConfig.contact.addressPortoAlegre}
+              onChange={(val) => updateSiteConfig({
+                contact: { ...siteConfig.contact, addressPortoAlegre: val }
+              })}
+            />
             <div>
-              <label className="block text-xs text-slate-300 font-semibold mb-1">Porto Alegre (Linha 2)</label>
+              <label className="block text-[10px] text-slate-400 mb-0.5">Rodapé do Box 2</label>
               <input
                 type="text"
-                value={siteConfig.contact.phoneSecondary}
+                value={siteConfig.contact.boxOfficeFooter || 'Escritório Central'}
                 onChange={(e) => updateSiteConfig({
-                  contact: { ...siteConfig.contact, phoneSecondary: cleanAndFormatPhone(e.target.value, '(51) 99807-8998') }
+                  contact: { ...siteConfig.contact, boxOfficeFooter: e.target.value }
                 })}
-                className="w-full px-3 py-2 rounded-xl bg-[#050B14] border border-slate-700 text-white text-xs"
+                className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-[#F6E27A] text-xs"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {/* Box 3: TELEFONES (Item 132) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-2.5">
+            <span className="text-[11px] font-bold text-[#F6E27A] uppercase block">Box 3 · Telefones</span>
             <div>
-              <label className="block text-[10px] text-slate-400 mb-0.5">São Paulo</label>
+              <label className="block text-[10px] text-white font-semibold mb-1">Título do Box 3 (TELEFONES)</label>
               <input
                 type="text"
-                value={siteConfig.contact.phoneSaoPaulo || '(11) 99808-8998'}
+                value={siteConfig.contact.phonesBoxTitle || 'TELEFONES'}
                 onChange={(e) => updateSiteConfig({
-                  contact: { ...siteConfig.contact, phoneSaoPaulo: cleanAndFormatPhone(e.target.value, '(11) 99808-8998') }
+                  contact: { ...siteConfig.contact, phonesBoxTitle: e.target.value }
                 })}
-                className="w-full p-2 rounded bg-[#050B14] border border-slate-700 text-white text-xs"
+                className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
               />
             </div>
-            <div>
-              <label className="block text-[10px] text-slate-400 mb-0.5">Brasília</label>
-              <input
-                type="text"
-                value={siteConfig.contact.phoneBrasilia || '(61) 99808-8998'}
-                onChange={(e) => updateSiteConfig({
-                  contact: { ...siteConfig.contact, phoneBrasilia: cleanAndFormatPhone(e.target.value, '(61) 99808-8998') }
-                })}
-                className="w-full p-2 rounded bg-[#050B14] border border-slate-700 text-white text-xs"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] text-slate-300 mb-0.5">Telefone Linha 1</label>
+                <input
+                  type="text"
+                  value={siteConfig.contact.phonePrimary}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, phonePrimary: cleanAndFormatPhone(e.target.value, '(51) 99808-8998') }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-300 mb-0.5">Telefone Linha 2</label>
+                <input
+                  type="text"
+                  value={siteConfig.contact.phoneSecondary}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, phoneSecondary: cleanAndFormatPhone(e.target.value, '(51) 99807-8998') }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs"
+                />
+              </div>
             </div>
+            <RichTextarea
+              label="Texto do Box de Telefones"
+              rows={2}
+              value={siteConfig.contact.phonesBoxSubtitle || 'Fale com o Escritório Jurídico mais antigo do Brasil, pelos telefones:'}
+              onChange={(val) => updateSiteConfig({
+                contact: { ...siteConfig.contact, phonesBoxSubtitle: val }
+              })}
+            />
             <div>
-              <label className="block text-[10px] text-slate-400 mb-0.5">Curitiba</label>
+              <label className="block text-[10px] text-slate-300 mb-0.5">Botão WhatsApp</label>
               <input
                 type="text"
-                value={siteConfig.contact.phoneCuritiba || '(41) 99808-8998'}
+                value={siteConfig.contact.phonesCtaText || 'AGENDAR NO WHATSAPP'}
                 onChange={(e) => updateSiteConfig({
-                  contact: { ...siteConfig.contact, phoneCuritiba: cleanAndFormatPhone(e.target.value, '(41) 99808-8998') }
+                  contact: { ...siteConfig.contact, phonesCtaText: e.target.value }
                 })}
-                className="w-full p-2 rounded bg-[#050B14] border border-slate-700 text-white text-xs"
+                className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Box 4: E-MAILS (Item 132) */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-2.5">
+            <span className="text-[11px] font-bold text-[#F6E27A] uppercase block">Box 4 · E-mails</span>
             <div>
-              <label className="block text-xs text-slate-300 font-semibold mb-1">E-mail Principal</label>
+              <label className="block text-[10px] text-white font-semibold mb-1">Título do Box 4 (E-MAILS)</label>
               <input
-                type="email"
-                value={siteConfig.contact.emailPrimary}
+                type="text"
+                value={siteConfig.contact.emailsBoxTitle || 'E-MAILS'}
                 onChange={(e) => updateSiteConfig({
-                  contact: { ...siteConfig.contact, emailPrimary: e.target.value }
+                  contact: { ...siteConfig.contact, emailsBoxTitle: e.target.value }
                 })}
-                className="w-full px-3 py-2 rounded-xl bg-[#050B14] border border-slate-700 text-white text-xs"
+                className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs font-bold"
               />
             </div>
-            <div>
-              <label className="block text-xs text-slate-300 font-semibold mb-1">E-mail Dr. Aldo Leão</label>
-              <input
-                type="email"
-                value={siteConfig.contact.emailDrAldo || 'dr.aldo@aldoleao.adv.br'}
-                onChange={(e) => updateSiteConfig({
-                  contact: { ...siteConfig.contact, emailDrAldo: e.target.value }
-                })}
-                className="w-full px-3 py-2 rounded-xl bg-[#050B14] border border-slate-700 text-white text-xs"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[10px] text-slate-300 mb-0.5">E-mail Geral</label>
+                <input
+                  type="email"
+                  value={siteConfig.contact.emailPrimary}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, emailPrimary: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-300 mb-0.5">E-mail Academia</label>
+                <input
+                  type="email"
+                  value={siteConfig.contact.emailAcademia || 'academialeaoferreira@gmail.com'}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, emailAcademia: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-300 mb-0.5">E-mail Holding 1</label>
+                <input
+                  type="email"
+                  value={siteConfig.contact.emailHolding1 || 'aldoleao.planejamento@gmail.com'}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, emailHolding1: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-300 mb-0.5">E-mail Holding 2</label>
+                <input
+                  type="email"
+                  value={siteConfig.contact.emailHolding2 || 'holdingfamiliarbr@gmail.com'}
+                  onChange={(e) => updateSiteConfig({
+                    contact: { ...siteConfig.contact, emailHolding2: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-white text-xs"
+                />
+              </div>
             </div>
+            <RichTextarea
+              label="Texto do Rodapé do Box de E-mails"
+              rows={2}
+              value={siteConfig.contact.emailsBoxFooter || 'Entre em contato enviando um e-mail, para o setor que deseja atendimento'}
+              onChange={(val) => updateSiteConfig({
+                contact: { ...siteConfig.contact, emailsBoxFooter: val }
+              })}
+            />
           </div>
 
-          <RichTextarea
-            label="Box 1 · Atendimento Virtual Brasil (Texto)"
-            rows={3}
-            value={siteConfig.contact.boxVirtualText || 'Nosso atendimento em todo o território nacional é feito com hora marcada, mediante prévio agendamento pelo WhatsApp, de 2a à 6a feira, das 08:30/11:30hs e das 13:30/18:30hs.'}
-            onChange={(val) => updateSiteConfig({
-              contact: { ...siteConfig.contact, boxVirtualText: val }
-            })}
-          />
-
-          <RichTextarea
-            label="Endereço Sede (Porto Alegre)"
-            rows={2}
-            value={siteConfig.contact.addressPortoAlegre}
-            onChange={(val) => updateSiteConfig({
-              contact: { ...siteConfig.contact, addressPortoAlegre: val }
-            })}
-          />
+          {/* Textos Institucionais do Rodapé de Contato */}
+          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-2.5">
+            <span className="text-[11px] font-bold text-[#F6E27A] uppercase block">
+              Rodapé da Página Contato (Abaixo da Logomarca)
+            </span>
+            <RichTextarea
+              label="Parágrafo 1 (História Desde 1908)"
+              rows={3}
+              value={siteConfig.contact.footerParagraph1 || 'A história da Aldo Leão Advocacia Estratégica começou em 1908 e perpassa Três Gerações de Excelência Jurídica, preservando os valores éticos, primazia técnica e o compromisso permanente com a proteção jurídica dos interesses de seus clientes.'}
+              onChange={(val) => updateSiteConfig({
+                contact: { ...siteConfig.contact, footerParagraph1: val }
+              })}
+            />
+            <RichTextarea
+              label="Parágrafo 2 (Terceira Geração 1986)"
+              rows={3}
+              value={siteConfig.contact.footerParagraph2 || 'Desde 1986, esse legado jurídico familiar centenário é representado pela terceira geração, tendo o Dr. Aldo Leão implementado a Advocacia Estratégica, unindo tradição jurídica, inovação e inteligência estratégica para oferecer soluções jurídicas avançadas e de alta performance.'}
+              onChange={(val) => updateSiteConfig({
+                contact: { ...siteConfig.contact, footerParagraph2: val }
+              })}
+            />
+          </div>
         </div>
       )}
 
@@ -4521,6 +5224,16 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
               aspectRatio="portrait"
               onChange={(newUrl) => updateSiteConfig({
                 hero: { ...siteConfig.hero, heroSlide2ImageMobileUrl: newUrl }
+              })}
+            />
+
+            <ImageUploadField
+              label="5B. Slide 2 · Imagem do Card (Acima de 'O Planejamento 4.0 evita a perda patrimonial')"
+              currentValue={siteConfig.slide2?.photoCardImageUrl}
+              defaultValue="/img/holding-familiar-1.jpg"
+              aspectRatio="video"
+              onChange={(newUrl) => updateSiteConfig({
+                slide2: { ...(siteConfig.slide2 || {}), photoCardImageUrl: newUrl }
               })}
             />
 

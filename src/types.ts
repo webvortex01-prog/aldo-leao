@@ -141,6 +141,8 @@ export interface SiteConfig {
     logoImageUrl?: string;
     btnConsultation?: string;
     oabNumber?: string;
+    menuItems?: { label: string; href: string }[];
+    landingBackLabel?: string;
   };
   hero: {
     kicker: string;
@@ -193,6 +195,9 @@ export interface SiteConfig {
     officeHours: string;
     boxVirtualTitle?: string;
     boxVirtualText?: string;
+    boxOfficeTitle?: string;
+    boxOfficeSubtitle?: string;
+    boxOfficeFooter?: string;
     spAddress?: string;
     bsbAddress?: string;
     cwbAddress?: string;
@@ -379,10 +384,13 @@ export interface SiteConfig {
     boxWhatIsText?: string;
     boxWhyTitle?: string;
     boxWhyText?: string;
+    benefitsKicker?: string;
     benefitsTitle?: string;
+    benefitsFooter?: string;
     benefits?: string[];
     tableTitle?: string;
     tableSubtitle?: string;
+    savingsBoxTitle?: string;
     tableSavingsText?: string;
     content?: string;
     modalTitle?: string;

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Scale } from 'lucide-react';
 import heroNovoFundoImg from '../assets/images/novofundohero.jpg';
 import heroNovoFundoMobileImg from '../assets/images/novofundohero_mobile.jpg';
@@ -19,9 +19,26 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   const { siteConfig } = useSite();
   const [currentSlide, setCurrentSlide] = useState<number>(0);
   const [isCostModalOpen, setIsCostModalOpen] = useState(false);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
+  const sectionRef = useRef<HTMLElement>(null);
+  const hl = siteConfig.holdingLanding;
+  const hf = siteConfig.holdingFamiliar;
 
-  // Auto advance slide com tempo customizado por slide (Item 61)
+  // Pausa o avanço automático do slide quando o usuário rolar para fora do Hero ou abrir o modal (Item 133: zero movimento involuntário)
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      ([entry]) => setIsHeroVisible(entry.isIntersecting),
+      { threshold: 0.15 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  // Auto advance slide com tempo customizado por slide (Item 61) — apenas enquanto o Hero está visível e o modal fechado
+  useEffect(() => {
+    if (!isHeroVisible || isCostModalOpen) return;
     const s1Duration = Math.max(3, (siteConfig.hero?.slide1Duration || 18)) * 1000;
     const s2Duration = Math.max(3, (siteConfig.hero?.slide2Duration || 18)) * 1000;
     const currentDuration = currentSlide === 0 ? s1Duration : s2Duration;
@@ -31,7 +48,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
     }, currentDuration);
 
     return () => clearTimeout(timer);
-  }, [currentSlide, siteConfig.hero?.slide1Duration, siteConfig.hero?.slide2Duration]);
+  }, [currentSlide, isHeroVisible, isCostModalOpen, siteConfig.hero?.slide1Duration, siteConfig.hero?.slide2Duration]);
 
   const handleWhatsAppSlide1 = () => {
     const phone = siteConfig.contact.whatsappNumber || '5551998088998';
@@ -42,7 +59,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
   };
 
   return (
-    <section id="home" className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-20 sm:pt-24 md:pt-28 pb-8 md:pb-14 bg-[#050B14]">
+    <section ref={sectionRef} id="home" className="relative min-h-[90vh] flex items-center justify-center overflow-hidden pt-20 sm:pt-24 md:pt-28 pb-8 md:pb-14 bg-[#050B14]">
       {/* Background Images ajustadas com versões dedicadas para Mobile (9:16) e Desktop (16:9) e Animação Flutuante Ken Burns (Decision) */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Slide 1: Imagem da Justiça e Balança equilibrada com contraste escuro para máxima legibilidade do texto */}
@@ -162,8 +179,8 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           <div
             className={`col-start-1 row-start-1 w-full grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-8 items-start lg:items-center content-start transition-opacity duration-700 ease-in-out ${
               currentSlide === 0
-                ? 'grid opacity-100 z-10 pointer-events-auto'
-                : 'hidden lg:grid opacity-0 z-0 pointer-events-none'
+                ? 'grid opacity-100 visible z-10 pointer-events-auto'
+                : 'grid opacity-0 invisible z-0 pointer-events-none'
             }`}
           >
             <div className="lg:col-span-7 flex flex-col justify-center text-left">
@@ -281,8 +298,8 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
           <div
             className={`col-start-1 row-start-1 w-full grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-8 items-start lg:items-center content-start transition-opacity duration-700 ease-in-out ${
               currentSlide === 1
-                ? 'grid opacity-100 z-10 pointer-events-auto'
-                : 'hidden lg:grid opacity-0 z-0 pointer-events-none'
+                ? 'grid opacity-100 visible z-10 pointer-events-auto'
+                : 'grid opacity-0 invisible z-0 pointer-events-none'
             }`}
           >
             <div className="lg:col-span-7 flex flex-col justify-center text-left">
@@ -291,10 +308,10 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
                 {siteConfig.slide2?.eyebrow || 'HOLDING FAMILIAR'}
               </div>
 
-              {/* Título: PLANEJAMENTO em branco e PATRIMONIAL 4.0 em dourado (Item 80: Totalmente Editável) */}
-              <h1 className="font-cinzel text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-[1.12] mb-3.5 [text-wrap:balance]">
-                <span className="text-white">{siteConfig.slide2?.titleWhite ?? 'PLANEJAMENTO '}</span>
-                <span className="gold-text-gradient">{siteConfig.slide2?.titleGold ?? 'PATRIMONIAL 4.0'}</span>
+              {/* Título: PLANEJAMENTO em branco e PATRIMONIAL 4.0 em dourado na linha abaixo (Itens 124 e 135) */}
+              <h1 className="font-cinzel text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-[1.12] mb-3.5">
+                <span className="block text-white">{(siteConfig.slide2?.titleWhite ?? 'PLANEJAMENTO').trim()}</span>
+                <span className="block gold-text-gradient">{(siteConfig.slide2?.titleGold ?? 'PATRIMONIAL 4.0').trim()}</span>
               </h1>
 
               {/* Texto principal do Slide 2 com suporte completo a formatação visual, múltiplos parágrafos e sem duplicação (Itens 80, 91, 92, 96, 112) */}
@@ -456,64 +473,64 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
                     <tr>
                       <td className="py-3 px-4 text-slate-200">ITCD / ITCMD</td>
                       <td className="py-3 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                        R$ 75.000,00 (5%)
+                        {hl?.itcmdInventario || 'R$ 75.000,00 (5%)'}
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums font-semibold text-white bg-[#D4AF37]/10">
-                        R$ 60.000,00 (4%)
+                        {hl?.itcmdHolding || 'R$ 60.000,00 (4%)'}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 text-slate-200">Honorários Advocatícios</td>
                       <td className="py-3 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                        R$ 120.000,00 (8%)
+                        {hl?.honorariosInventario || 'R$ 120.000,00 (8%)'}
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums font-semibold text-white bg-[#D4AF37]/10">
-                        R$ 70.000,00
+                        {hl?.honorariosHolding || 'R$ 70.000,00'}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 text-slate-200">Custas de Cartório</td>
                       <td className="py-3 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                        R$ 12.000,00
+                        {hl?.custasInventario || 'R$ 12.000,00'}
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums font-semibold text-[#25D366] bg-[#D4AF37]/10">
-                        R$ 0,00
+                        {hl?.custasHolding || 'R$ 0,00'}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 text-slate-200">Certidões</td>
                       <td className="py-3 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                        R$ 3.000,00
+                        {hl?.certidoesInventario || 'R$ 3.000,00'}
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums font-semibold text-[#25D366] bg-[#D4AF37]/10">
-                        R$ 0,00
+                        {hl?.certidoesHolding || 'R$ 0,00'}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 text-slate-200">I.R. Ganho de Capital</td>
                       <td className="py-3 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                        R$ 75.000,00
+                        {hl?.ganhoCapitalInventario || 'R$ 75.000,00'}
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums font-semibold text-[#25D366] bg-[#D4AF37]/10">
-                        R$ 0,00
+                        {hl?.ganhoCapitalHolding || 'R$ 0,00'}
                       </td>
                     </tr>
                     <tr>
                       <td className="py-3 px-4 text-slate-200">Registro de Imóveis</td>
                       <td className="py-3 px-4 text-center tabular-nums text-slate-300 bg-red-950/20 border-x border-[#D4AF37]/15">
-                        R$ 12.000,00
+                        {hl?.registroInventario || 'R$ 12.000,00'}
                       </td>
                       <td className="py-3 px-4 text-center tabular-nums font-semibold text-white bg-[#D4AF37]/10">
-                        R$ 3.000,00
+                        {hl?.registroHolding || 'R$ 3.000,00'}
                       </td>
                     </tr>
                     <tr className="border-t-2 border-[#D4AF37]/50 font-bold text-sm bg-[#0E1F3D]/70">
                       <td className="py-3.5 px-4 text-white uppercase font-cinzel text-sm">Custo Total</td>
                       <td className="py-3.5 px-4 text-center tabular-nums text-red-400 bg-red-950/40 border-x border-[#D4AF37]/20 text-sm sm:text-base">
-                        R$ 297.000,00
+                        {hl?.totalInventario || 'R$ 297.000,00'}
                       </td>
                       <td className="py-3.5 px-4 text-center tabular-nums text-[#F6E27A] bg-[#D4AF37]/25 text-base sm:text-lg">
-                        R$ 133.000,00
+                        {hl?.totalHolding || 'R$ 133.000,00'}
                       </td>
                     </tr>
                   </tbody>
@@ -523,16 +540,19 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({
               <div className="p-4 rounded-xl bg-gradient-to-r from-[#0E1F3D] to-[#071122] border border-[#D4AF37]/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
                 <div>
                   <span className="text-xs uppercase tracking-wider text-[#E5C158] font-bold block">
-                    Economia com a Holding Familiar
+                    {hf?.savingsBoxTitle || 'Economia com a Holding Familiar'}
                   </span>
-                  <span className="text-[11px] text-slate-300">Preservação patrimonial e liquidez garantida</span>
+                  <RichTextRenderer
+                    content={hf?.tableSavingsText || 'Preservação patrimonial e liquidez garantida'}
+                    className="text-[11px] text-slate-300"
+                  />
                 </div>
                 <div className="text-right">
                   <span className="font-cinzel text-xl sm:text-2xl font-black text-[#25D366] block tabular-nums">
-                    R$ 164.000,00
+                    {hl?.economiaValor || siteConfig.slide2?.savingsAmount || 'R$ 164.000,00'}
                   </span>
                   <span className="text-xs text-white font-semibold block">
-                    correspondente a 55,21%
+                    correspondente a {hl?.economiaPercentual || siteConfig.slide2?.savingsPercentage || '55,21%'}
                   </span>
                 </div>
               </div>

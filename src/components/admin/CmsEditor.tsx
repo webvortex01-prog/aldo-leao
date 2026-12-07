@@ -25,7 +25,7 @@ import {
   Eye,
   Calendar
 } from 'lucide-react';
-import { useSite } from '../../context/SiteContext';
+import { useSite, DEFAULT_NAV_LINKS } from '../../context/SiteContext';
 import { PracticeArea, ExcellenceSolution, DigitalBook, Publication } from '../../types';
 import { cleanAndFormatPhone, getCleanWhatsAppDigits } from '../../utils/phoneUtils';
 import { formatRichHtml, parsePublicationDate } from '../../utils/richTextUtils';
@@ -945,14 +945,78 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         document.execCommand('insertHTML', false, '<br />');
       }
     } else if (action === 'exec') {
-      try {
-        document.execCommand('styleWithCSS', false, 'false');
-      } catch {}
-      document.execCommand(payload, false);
       if (payload === 'bold') {
+        const activeRange = (sel && sel.rangeCount > 0 && !sel.isCollapsed && el.contains(sel.getRangeAt(0).commonAncestorContainer))
+          ? sel.getRangeAt(0)
+          : (savedRangeRef.current && !savedRangeRef.current.collapsed && el.contains(savedRangeRef.current.commonAncestorContainer) ? savedRangeRef.current : null);
+
+        if (activeRange) {
+          let isAlreadyBold = false;
+          let inheritedColor: string | null = null;
+          let curr: Node | null = activeRange.commonAncestorContainer;
+          while (curr && curr !== el) {
+            if (curr instanceof HTMLElement) {
+              const tag = curr.tagName.toUpperCase();
+              const fw = curr.style?.fontWeight || '';
+              if (tag === 'B' || tag === 'STRONG' || fw === '700' || fw === 'bold' || fw === 'bolder') {
+                isAlreadyBold = true;
+              }
+              if (!inheritedColor) {
+                inheritedColor = curr.getAttribute('data-color') || curr.style?.color || null;
+              }
+            }
+            curr = curr.parentNode;
+          }
+
+          const container = document.createElement('div');
+          container.appendChild(activeRange.cloneContents());
+          const innerHtml = container.innerHTML || activeRange.toString();
+          if (/<(b|strong)\b/i.test(innerHtml) || /font-weight:\s*(700|bold)/i.test(innerHtml)) {
+            isAlreadyBold = true;
+          }
+
+          if (innerHtml && !isAlreadyBold) {
+            const colorCss = inheritedColor ? ` color: ${inheritedColor} !important;` : '';
+            const colorAttr = inheritedColor ? ` data-color="${inheritedColor}"` : '';
+            const wrapped = `<strong style="font-weight: 700 !important;${colorCss}"${colorAttr}>${innerHtml}</strong>`;
+            activeRange.deleteContents();
+            const temp = document.createElement('div');
+            temp.innerHTML = wrapped;
+            const frag = document.createDocumentFragment();
+            let node: Node | null;
+            let lastNode: Node | null = null;
+            while ((node = temp.firstChild)) {
+              lastNode = frag.appendChild(node);
+            }
+            activeRange.insertNode(frag);
+            if (lastNode && sel) {
+              const newRange = document.createRange();
+              newRange.selectNodeContents(lastNode);
+              sel.removeAllRanges();
+              sel.addRange(newRange);
+              savedRangeRef.current = newRange.cloneRange();
+            }
+          } else {
+            try {
+              document.execCommand('styleWithCSS', false, 'false');
+            } catch {}
+            document.execCommand('bold', false);
+            saveSelection();
+          }
+        } else {
+          try {
+            document.execCommand('styleWithCSS', false, 'false');
+          } catch {}
+          document.execCommand('bold', false);
+        }
         el.querySelectorAll('b, strong').forEach((node) => {
           (node as HTMLElement).style.setProperty('font-weight', '700', 'important');
         });
+      } else {
+        try {
+          document.execCommand('styleWithCSS', false, 'false');
+        } catch {}
+        document.execCommand(payload, false);
       }
     } else if (action === 'goldBold') {
       const activeRange = (sel && sel.rangeCount > 0 && !sel.isCollapsed && el.contains(sel.getRangeAt(0).commonAncestorContainer))
@@ -962,9 +1026,10 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
       if (activeRange) {
         const container = document.createElement('div');
         container.appendChild(activeRange.cloneContents());
-        const innerHtml = container.innerHTML || activeRange.toString();
-        if (innerHtml) {
-          const formatted = `<strong style="color: ${payload} !important; font-weight: 700 !important;" data-color="${payload}">${innerHtml}</strong>`;
+        const cleanedInner = (container.innerHTML || activeRange.toString())
+          .replace(/color:\s*[^;"]+(?:!important)?;?/gi, '');
+        if (cleanedInner) {
+          const formatted = `<strong style="color: ${payload} !important; font-weight: 700 !important;" data-color="${payload}">${cleanedInner}</strong>`;
           activeRange.deleteContents();
           const temp = document.createElement('div');
           temp.innerHTML = formatted;
@@ -992,7 +1057,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
         : (savedRangeRef.current && !savedRangeRef.current.collapsed && el.contains(savedRangeRef.current.commonAncestorContainer) ? savedRangeRef.current : null);
 
       if (activeRange) {
-        // Verifica se a seleção já está dentro de negrito (<b> ou <strong>) para manter ambos Negrito + Cor Dourada (Item 122)
+        // Verifica se a seleção já está dentro de negrito (<b> ou <strong>) para manter ambos Negrito + Cor Dourada (Item 122 e 128-I)
         let isAlreadyBold = false;
         let curr: Node | null = activeRange.commonAncestorContainer;
         while (curr && curr !== el) {
@@ -1009,16 +1074,18 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 
         const container = document.createElement('div');
         container.appendChild(activeRange.cloneContents());
-        const innerHtml = container.innerHTML || activeRange.toString();
-        if (/<(b|strong)\b/i.test(innerHtml) || /font-weight:\s*(700|bold)/i.test(innerHtml)) {
+        const rawInner = container.innerHTML || activeRange.toString();
+        if (/<(b|strong)\b/i.test(rawInner) || /font-weight:\s*(700|bold)/i.test(rawInner)) {
           isAlreadyBold = true;
         }
+        const innerHtml = rawInner
+          .replace(/color:\s*[^;"]+(?:!important)?;?/gi, '')
+          .replace(/\sdata-color=["'][^"']*["']/gi, '');
 
         if (innerHtml) {
-          const boldStyle = isAlreadyBold ? ' font-weight: 700 !important;' : '';
           const colored = isAlreadyBold
             ? `<strong style="color: ${payload} !important; font-weight: 700 !important;" data-color="${payload}">${innerHtml}</strong>`
-            : `<span style="color: ${payload} !important;${boldStyle}" data-color="${payload}">${innerHtml}</span>`;
+            : `<span style="color: ${payload} !important;" data-color="${payload}">${innerHtml}</span>`;
           activeRange.deleteContents();
 
           const temp = document.createElement('div');
@@ -1282,7 +1349,7 @@ export const RichTextarea: React.FC<RichTextareaProps> = ({
 };
 
 export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) => {
-  const { siteConfig, updateSiteConfig, resetSiteConfigToDefault } = useSite();
+  const { siteConfig, updateSiteConfig, resetSiteConfigToDefault, cloudSyncStatus, cloudSyncError, forceCloudSync } = useSite();
   const [formData, setFormData] = useState(siteConfig);
   const [activeTab, setActiveTab] = useState<
     | 'identidade'
@@ -1305,6 +1372,10 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveNotification, setSaveNotification] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pubSearchQuery, setPubSearchQuery] = useState('');
+  const [pubTypeFilter, setPubTypeFilter] = useState<'todas' | 'artigo' | 'noticia'>('todas');
+  const [editingPubId, setEditingPubId] = useState<string | null>(null);
+  const [showAllPubsExpanded, setShowAllPubsExpanded] = useState(false);
 
   // Sincroniza caso o context inicial mude
   React.useEffect(() => {
@@ -1450,6 +1521,8 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
     };
     setFormData(newFormData);
     updateSiteConfig(newFormData);
+    setEditingPubId(newId);
+    setShowAllPubsExpanded(false);
     showNotification(isArtigo ? '✨ Novo Artigo Jurídico adicionado no topo da lista e salvo!' : '✨ Nova Notícia Jurídica adicionada no topo da lista e salva!');
     setTimeout(() => {
       const el = document.getElementById(`pub-item-${newId}`);
@@ -1754,10 +1827,26 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               <span className="text-[11px] font-sans text-[#F6E27A] font-bold uppercase tracking-wider bg-[#D4AF37]/20 px-2.5 py-0.5 rounded-full border border-[#D4AF37]/50">
                 100% Editável: Textos + Imagens
               </span>
-              <span className="text-[11px] font-sans text-emerald-300 font-bold uppercase tracking-wider bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-500/50 flex items-center gap-1.5 shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Nuvem Firebase Ativa</span>
-              </span>
+              {cloudSyncStatus === 'synced' ? (
+                <span className="text-[11px] font-sans text-emerald-300 font-bold uppercase tracking-wider bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-500/50 flex items-center gap-1.5 shadow-sm">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>☁️ Nuvem Sincronizada</span>
+                </span>
+              ) : cloudSyncStatus === 'syncing' ? (
+                <span className="text-[11px] font-sans text-amber-300 font-bold uppercase tracking-wider bg-amber-950/60 px-2.5 py-0.5 rounded-full border border-amber-500/50 flex items-center gap-1.5 shadow-sm">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                  <span>Sincronizando...</span>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => forceCloudSync()}
+                  title={cloudSyncError || 'Clique para tentar reenviar para a nuvem'}
+                  className="text-[11px] font-sans text-red-200 font-bold uppercase tracking-wider bg-red-950/80 px-2.5 py-0.5 rounded-full border border-red-500/60 flex items-center gap-1.5 shadow-sm cursor-pointer hover:bg-red-900/80"
+                >
+                  <span>⚠️ Sem sincronização na nuvem (clique p/ tentar)</span>
+                </button>
+              )}
             </div>
             <p className="text-xs text-slate-300 mt-1 max-w-3xl leading-relaxed">
               Você pode alterar qualquer texto ou imagem do site. Use a barra de pesquisa abaixo para encontrar na hora qualquer palavra ou foto que queira editar.
@@ -2021,6 +2110,63 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                     navbar: { ...(formData.navbar || {}), btnConsultation: e.target.value }
                   })}
                   className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white font-medium"
+                />
+              </div>
+            </div>
+
+            {/* Menus de Navegação do Site & Landing Page (Item 134) */}
+            <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#F6E27A]">
+                  Menus de Navegação do Site & Landing Page (Item 134)
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setFormData({
+                    ...formData,
+                    navbar: { ...(formData.navbar || {}), menuItems: DEFAULT_NAV_LINKS, landingBackLabel: 'Voltar' }
+                  })}
+                  className="text-[11px] text-slate-400 hover:text-[#F6E27A] underline cursor-pointer"
+                >
+                  Restaurar Padrão
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(formData.navbar?.menuItems && formData.navbar.menuItems.length > 0
+                  ? formData.navbar.menuItems
+                  : DEFAULT_NAV_LINKS
+                ).map((item, idx) => (
+                  <div key={item.href || idx}>
+                    <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                      Menu {idx + 1} ({item.href})
+                    </label>
+                    <input
+                      type="text"
+                      value={item.label}
+                      onChange={(e) => {
+                        const base = (formData.navbar?.menuItems && formData.navbar.menuItems.length > 0
+                          ? [...formData.navbar.menuItems]
+                          : [...DEFAULT_NAV_LINKS]);
+                        base[idx] = { ...base[idx], label: e.target.value };
+                        setFormData({ ...formData, navbar: { ...(formData.navbar || {}), menuItems: base } });
+                      }}
+                      className="w-full p-2 rounded-lg bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="pt-3 border-t border-slate-800">
+                <label className="block text-[11px] text-[#F6E27A] font-semibold mb-1">
+                  Texto do Botão "Voltar" na Landing Page (/1208/)
+                </label>
+                <input
+                  type="text"
+                  value={formData.navbar?.landingBackLabel || 'Voltar'}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    navbar: { ...(formData.navbar || {}), landingBackLabel: e.target.value }
+                  })}
+                  className="w-full sm:w-64 p-2 rounded-lg bg-[#071122] border border-[#D4AF37]/40 text-xs text-white"
                 />
               </div>
             </div>
@@ -5652,10 +5798,103 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               />
             </div>
 
-            {/* Box 3: Tabela Comparativa de Custos na Página Holding Familiar */}
+            {/* Box 2.5: Vantagens Exclusivas & Benefícios da Holding Familiar (Item 128-III) */}
+            <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/30 space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs uppercase font-bold text-[#E5C158] tracking-wider">
+                  Box: Vantagens Exclusivas & Benefícios (Item 128-III)
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const curr = formData.holdingFamiliar?.benefits || [];
+                    setFormData({
+                      ...formData,
+                      holdingFamiliar: { ...(formData.holdingFamiliar || {}), benefits: [...curr, 'Novo benefício estratégico'] }
+                    });
+                  }}
+                  className="px-2.5 py-1 rounded bg-[#D4AF37]/20 border border-[#D4AF37] text-[#F6E27A] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Adicionar Benefício
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-[#E5C158] mb-1">Frase Dourada (VANTAGENS EXCLUSIVAS)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingFamiliar?.benefitsKicker || 'VANTAGENS EXCLUSIVAS'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingFamiliar: { ...(formData.holdingFamiliar || {}), benefitsKicker: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/40 text-xs text-[#F6E27A] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-white mb-1">Título do Box</label>
+                  <input
+                    type="text"
+                    value={formData.holdingFamiliar?.benefitsTitle || 'Principais Benefícios da Holding Familiar'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingFamiliar: { ...(formData.holdingFamiliar || {}), benefitsTitle: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white font-bold"
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                {(formData.holdingFamiliar?.benefits || []).map((ben, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={ben}
+                      onChange={(e) => {
+                        const updated = [...(formData.holdingFamiliar?.benefits || [])];
+                        updated[idx] = e.target.value;
+                        setFormData({
+                          ...formData,
+                          holdingFamiliar: { ...(formData.holdingFamiliar || {}), benefits: updated }
+                        });
+                      }}
+                      className="flex-1 p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = (formData.holdingFamiliar?.benefits || []).filter((_, i) => i !== idx);
+                        setFormData({
+                          ...formData,
+                          holdingFamiliar: { ...(formData.holdingFamiliar || {}), benefits: updated }
+                        });
+                      }}
+                      className="p-2 rounded bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer"
+                      title="Remover benefício"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Rodapé do Box de Benefícios</label>
+                <input
+                  type="text"
+                  value={formData.holdingFamiliar?.benefitsFooter || 'Estruturação personalizada para cada família.'}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    holdingFamiliar: { ...(formData.holdingFamiliar || {}), benefitsFooter: e.target.value }
+                  })}
+                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-slate-200"
+                />
+              </div>
+            </div>
+
+            {/* Box 3: Tabela Comparativa de Custos na Página Holding Familiar (Itens 126 e 128-IV) */}
             <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/30 space-y-3">
               <h4 className="text-xs uppercase font-bold text-[#E5C158] tracking-wider">
-                Box 3: Tabela Comparativa de Custos (Inventário x Holding Familiar)
+                Box 3: Tabela Comparativa de Custos & Box Verde de Economia (Itens 126 e 128-IV)
               </h4>
               <div>
                 <label className="block text-[11px] text-slate-400 mb-1">Título do Box de Custos</label>
@@ -5683,15 +5922,234 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   holdingLanding: { ...(formData.holdingLanding || {}), tableSubtitle: val }
                 })}
               />
-              <RichTextarea
-                label="Texto de Economia no Box de Custos"
-                rows={2}
-                value={formData.holdingFamiliar?.tableSavingsText || 'Preservação imediata de patrimônio e liquidez para as próximas gerações.'}
-                onChange={(val) => setFormData({
-                  ...formData,
-                  holdingFamiliar: { ...(formData.holdingFamiliar || {}), tableSavingsText: val }
-                })}
-              />
+
+              {/* Campos editáveis da Tabela Comparativa de Custos */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                <div>
+                  <label className="block text-[10px] text-red-300 mb-1">ITCD / ITCMD (Inventário)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.itcmdInventario || 'R$ 75.000,00 (5%)'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), itcmdInventario: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#F6E27A] mb-1">ITCD / ITCMD (Holding Familiar)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.itcmdHolding || 'R$ 60.000,00 (4%)'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), itcmdHolding: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-red-300 mb-1">Honorários Advocatícios (Inventário)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.honorariosInventario || 'R$ 120.000,00 (8%)'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), honorariosInventario: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#F6E27A] mb-1">Honorários Advocatícios (Holding)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.honorariosHolding || 'R$ 70.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), honorariosHolding: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-red-300 mb-1">Custas de Cartório (Inventário)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.custasInventario || 'R$ 12.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), custasInventario: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#F6E27A] mb-1">Custas de Cartório (Holding)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.custasHolding || 'R$ 0,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), custasHolding: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-red-300 mb-1">Certidões (Inventário)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.certidoesInventario || 'R$ 3.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), certidoesInventario: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#F6E27A] mb-1">Certidões (Holding)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.certidoesHolding || 'R$ 0,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), certidoesHolding: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-red-300 mb-1">I.R. Ganho de Capital (Inventário)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.ganhoCapitalInventario || 'R$ 75.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), ganhoCapitalInventario: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#F6E27A] mb-1">I.R. Ganho de Capital (Holding)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.ganhoCapitalHolding || 'R$ 0,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), ganhoCapitalHolding: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-red-300 mb-1">Registro de Imóveis (Inventário)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.registroInventario || 'R$ 12.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), registroInventario: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#F6E27A] mb-1">Registro de Imóveis (Holding)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.registroHolding || 'R$ 3.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), registroHolding: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-red-300 font-bold mb-1">Custo Total (Inventário)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.totalInventario || 'R$ 297.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), totalInventario: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-red-500/40 text-xs text-red-300 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-[#F6E27A] font-bold mb-1">Custo Total (Holding Familiar)</label>
+                  <input
+                    type="text"
+                    value={formData.holdingLanding?.totalHolding || 'R$ 133.000,00'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingLanding: { ...(formData.holdingLanding || {}), totalHolding: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/50 text-xs text-[#F6E27A] font-bold"
+                  />
+                </div>
+              </div>
+
+              {/* Box Verde de Economia (Item 128-IV) */}
+              <div className="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/40 space-y-2.5">
+                <span className="text-[11px] font-bold text-emerald-300 uppercase block">
+                  Box Verde de Economia (Abaixo da Tabela)
+                </span>
+                <div>
+                  <label className="block text-[11px] text-white mb-1">Título do Box Verde</label>
+                  <input
+                    type="text"
+                    value={formData.holdingFamiliar?.savingsBoxTitle || 'Economia com a Holding Familiar'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      holdingFamiliar: { ...(formData.holdingFamiliar || {}), savingsBoxTitle: e.target.value }
+                    })}
+                    className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white font-bold"
+                  />
+                </div>
+                <RichTextarea
+                  label="Texto de Economia no Box de Custos"
+                  rows={2}
+                  value={formData.holdingFamiliar?.tableSavingsText || 'Preservação imediata de patrimônio e liquidez para as próximas gerações.'}
+                  onChange={(val) => setFormData({
+                    ...formData,
+                    holdingFamiliar: { ...(formData.holdingFamiliar || {}), tableSavingsText: val }
+                  })}
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-emerald-300 mb-1">Valor da Economia</label>
+                    <input
+                      type="text"
+                      value={formData.holdingLanding?.economiaValor || formData.slide2?.savingsAmount || 'R$ 164.000,00'}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        holdingLanding: { ...(formData.holdingLanding || {}), economiaValor: e.target.value },
+                        slide2: { ...(formData.slide2 || {}), savingsAmount: e.target.value }
+                      })}
+                      className="w-full p-2 rounded bg-[#071122] border border-emerald-500/40 text-xs text-emerald-300 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-emerald-300 mb-1">Percentual de Economia</label>
+                    <input
+                      type="text"
+                      value={formData.holdingLanding?.economiaPercentual || formData.slide2?.savingsPercentage || '55,21%'}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        holdingLanding: { ...(formData.holdingLanding || {}), economiaPercentual: e.target.value },
+                        slide2: { ...(formData.slide2 || {}), savingsPercentage: e.target.value }
+                      })}
+                      className="w-full p-2 rounded bg-[#071122] border border-emerald-500/40 text-xs text-emerald-300 font-bold"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* ========================================================= */}
@@ -7344,7 +7802,99 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
 
-              {(formData.publications || []).map((pub, idx) => (
+              {/* ÍNDICE COMPLETO ANTES DOS EDITORES PARA SELECIONAR OU EXCLUIR QUALQUER ARTIGO/NOTÍCIA (Item 127) */}
+              <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/45 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#F6E27A] uppercase tracking-wider">
+                    📚 Ver Todas as Publicações ({(formData.publications || []).length}) — Clique p/ Editar ou Deletar
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllPubsExpanded(!showAllPubsExpanded)}
+                    className="text-[11px] px-2.5 py-1 rounded-lg bg-[#071122] border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                  >
+                    {showAllPubsExpanded ? 'Mostrar Apenas Selecionada' : 'Expandir Todas as Publicações'}
+                  </button>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={pubSearchQuery}
+                    onChange={(e) => setPubSearchQuery(e.target.value)}
+                    placeholder="Buscar publicação por título ou data..."
+                    className="flex-1 px-3 py-2 rounded-lg bg-[#071122] border border-slate-700 text-xs text-white"
+                  />
+                  <select
+                    value={pubTypeFilter}
+                    onChange={(e) => setPubTypeFilter(e.target.value as any)}
+                    className="px-3 py-2 rounded-lg bg-[#071122] border border-slate-700 text-xs text-slate-200"
+                  >
+                    <option value="todas">Todas as Publicações</option>
+                    <option value="artigo">Artigos Jurídicos</option>
+                    <option value="noticia">Notícias Jurídicas</option>
+                  </select>
+                </div>
+                <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
+                  {(formData.publications || [])
+                    .map((p, origIdx) => ({ p, origIdx }))
+                    .filter(({ p }) => {
+                      const matchType = pubTypeFilter === 'todas' || p.type === pubTypeFilter;
+                      const q = pubSearchQuery.trim().toLowerCase();
+                      const matchQ = !q || (p.title || '').toLowerCase().includes(q) || (p.date || '').toLowerCase().includes(q);
+                      return matchType && matchQ;
+                    })
+                    .map(({ p, origIdx }) => {
+                      const isEditingThis = editingPubId === (p.id || String(origIdx));
+                      return (
+                        <div
+                          key={p.id || origIdx}
+                          className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 text-xs ${isEditingThis
+                            ? 'bg-[#0E1F3D] border-[#D4AF37] text-white'
+                            : 'bg-[#071122] border-slate-800 text-slate-200'
+                            }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 text-[10px] mb-0.5">
+                              <span className={`px-2 py-0.5 rounded font-bold uppercase ${p.type === 'artigo' ? 'bg-[#D4AF37] text-black' : 'bg-slate-800 text-[#F6E27A]'}`}>
+                                {p.type === 'artigo' ? 'Artigo' : 'Notícia'}
+                              </span>
+                              <span className="text-slate-400 tabular-nums">{p.date}</span>
+                            </div>
+                            <p className="font-semibold truncate">{p.title || 'Sem título'}</p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingPubId(p.id || String(origIdx));
+                                setShowAllPubsExpanded(false);
+                              }}
+                              className="px-2.5 py-1 rounded bg-[#D4AF37]/20 border border-[#D4AF37]/60 text-[#F6E27A] hover:bg-[#D4AF37] hover:text-black font-bold text-[11px] cursor-pointer"
+                            >
+                              ✏️ Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePublication(origIdx)}
+                              className="px-2.5 py-1 rounded bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500 hover:text-white font-bold text-[11px] cursor-pointer"
+                            >
+                              🗑️ Excluir
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+
+              {(formData.publications || [])
+                .map((pub, idx) => ({ pub, idx }))
+                .filter(({ pub, idx }) => {
+                  if (showAllPubsExpanded) return true;
+                  if (editingPubId) return (pub.id || String(idx)) === editingPubId;
+                  return idx === 0;
+                })
+                .map(({ pub, idx }) => (
                 <div
                   key={pub.id || idx}
                   id={`pub-item-${pub.id}`}
@@ -8107,12 +8657,42 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               />
             </div>
 
-            {/* Box 2: ESCRITÓRIO DIGITAL BRASIL - PORTO ALEGRE/RS (Item 123) */}
+            {/* Box 2: ESCRITÓRIO DIGITAL BRASIL - PORTO ALEGRE/RS (Item 123 e 132) */}
             <div className="p-4 rounded-xl bg-[#08152B] border border-[#D4AF37]/40 space-y-3">
               <h4 className="font-cinzel text-xs font-bold text-[#E5C158] uppercase tracking-wider flex items-center gap-2">
                 <Scale className="w-4 h-4 text-[#F6E27A]" />
-                <span>Box 2 · Escritório Digital Brasil — Porto Alegre/RS (Item 123)</span>
+                <span>Box 2 · Escritório Digital Brasil — Porto Alegre/RS (Itens 123 e 132)</span>
               </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
+                    Título do Box 2
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contact.boxOfficeTitle || 'ESCRITÓRIO DIGITAL BRASIL'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      contact: { ...formData.contact, boxOfficeTitle: e.target.value }
+                    })}
+                    className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-white font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase tracking-wider text-[#E5C158] font-semibold mb-1">
+                    Subtítulo Cidade/UF do Box 2
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contact.boxOfficeSubtitle || 'PORTO ALEGRE/RS'}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      contact: { ...formData.contact, boxOfficeSubtitle: e.target.value }
+                    })}
+                    className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-[#E5C158] font-bold"
+                  />
+                </div>
+              </div>
               <RichTextarea
                 label="Endereço Oficial (Porto Alegre/RS)"
                 rows={2}
@@ -8125,6 +8705,20 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   contact: { ...formData.contact, addressPortoAlegre: val }
                 })}
               />
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1">
+                  Rodapé do Box 2
+                </label>
+                <input
+                  type="text"
+                  value={formData.contact.boxOfficeFooter || 'Escritório Central'}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    contact: { ...formData.contact, boxOfficeFooter: e.target.value }
+                  })}
+                  className="w-full p-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-[#F6E27A]"
+                />
+              </div>
             </div>
 
             {/* Box 3: TELEFONES (Totalmente Editável) */}
