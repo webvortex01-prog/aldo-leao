@@ -64,6 +64,8 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
   const [pubTypeFilter, setPubTypeFilter] = useState<'todas' | 'artigo' | 'noticia'>('todas');
   const [editingPubId, setEditingPubId] = useState<string | null>(null);
   const [showAllPubsExpanded, setShowAllPubsExpanded] = useState(false);
+  const [pubSubTab, setPubSubTab] = useState<'list' | 'editor' | 'header'>('list');
+  const [pubCreatedNotice, setPubCreatedNotice] = useState<string | null>(null);
 
   // Helpers para gerenciamento de itens dinâmicos
   const handleAddTimelineEvent = () => {
@@ -160,30 +162,63 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
     }
   };
 
+  const isUntouchedDraft = (p: Publication) => {
+    const t = (p.title || '').trim();
+    const c = (p.content || '').replace(/<[^>]*>/g, '').trim();
+    const e = (p.excerpt || '').replace(/<[^>]*>/g, '').trim();
+    if (!t && !c && !e) return true;
+    const isDefaultTitle =
+      t === 'Nova Notícia Jurídica Estratégica' ||
+      t === 'Novo Artigo Jurídico · Dr. Aldo Leão';
+    const isDefaultContent =
+      !c || c.startsWith('Escreva ou cole aqui o conteúdo completo');
+    return isDefaultTitle && isDefaultContent;
+  };
+
   const handleAddPublication = (type: 'artigo' | 'noticia' = 'artigo') => {
     const isArtigo = type === 'artigo';
-    const now = new Date();
-    const formattedDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-    const newPub: Publication = {
-      id: `pub-${Date.now()}`,
-      type,
-      title: isArtigo ? 'Novo Artigo Jurídico · Dr. Aldo Leão' : 'Nova Notícia Jurídica Estratégica',
-      area: 'Planejamento Patrimonial 4.0',
-      date: formattedDate,
-      readTime: '5 min de leitura',
-      slug: `${type}-${Date.now()}`,
-      excerpt: isArtigo
-        ? 'Resumo executivo do artigo jurídico para prévia nos cartões e leitura rápida.'
-        : 'Resumo da nova notícia com informações estratégicas para os clientes e empresas.',
-      content: isArtigo
-        ? 'Escreva ou cole aqui o conteúdo completo do artigo jurídico assinado pelo Dr. Aldo Leão. Este texto será exibido integralmente na página de leitura com a assinatura oficial ao final.'
-        : 'Escreva ou cole aqui o conteúdo completo da notícia jurídica com os desdobramentos legais e análise estratégica.'
-    };
-    updateSiteConfig({
-      publications: [newPub, ...(siteConfig.publications || [])]
-    });
-    setEditingPubId(newPub.id);
+    const currentList = siteConfig.publications || [];
+    const existingTopDraft = currentList.find((p) => p.type === type && isUntouchedDraft(p));
+
+    let targetId: string;
+    if (existingTopDraft) {
+      targetId = existingTopDraft.id;
+    } else {
+      const now = new Date();
+      const formattedDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      targetId = `pub-${Date.now()}`;
+      const newPub: Publication = {
+        id: targetId,
+        type,
+        title: '',
+        area: 'Planejamento Patrimonial 4.0',
+        date: formattedDate,
+        readTime: '5 min de leitura',
+        slug: `${type}-${Date.now()}`,
+        excerpt: '',
+        content: ''
+      };
+      updateSiteConfig({
+        publications: [newPub, ...currentList]
+      });
+    }
+
+    setEditingPubId(targetId);
+    setPubSubTab('editor');
     setShowAllPubsExpanded(false);
+    setPubCreatedNotice(
+      isArtigo
+        ? 'Novo Artigo pronto abaixo! Preencha o Título, Resumo e Texto.'
+        : 'Nova Notícia pronta abaixo! Preencha o Título, Resumo e Texto.'
+    );
+    setTimeout(() => setPubCreatedNotice(null), 6000);
+    setTimeout(() => {
+      const el = document.getElementById('drawer-pub-title-input');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        (el as HTMLInputElement).focus();
+      }
+    }, 90);
   };
 
   const handleRemovePublication = (index: number) => {
@@ -4092,11 +4127,52 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
               </div>
             </div>
             <p className="text-[10px] text-slate-300">
-              Clique em <strong>+ Novo Artigo</strong> para abrir o formulário com o campo de <strong>Título</strong> no topo da lista.
+              Ao clicar em <strong>+ Novo Artigo</strong> ou <strong>+ Nova Notícia</strong>, o formulário abre imediatamente aqui embaixo pronto para digitar.
             </p>
+            {pubCreatedNotice && (
+              <div className="p-2.5 rounded-lg bg-emerald-950/90 border border-emerald-500/60 text-emerald-200 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{pubCreatedNotice}</span>
+              </div>
+            )}
           </div>
 
-          {/* CABEÇALHO & 3 PARÁGRAFOS ABAIXO DO TÍTULO PUBLICAÇÕES JURÍDICAS (Item 125) */}
+          {/* ABAS LIMPAS DE NAVEGAÇÃO DE PUBLICAÇÕES (ZERO POLUIÇÃO VISUAL) */}
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#050B14] border border-[#D4AF37]/40">
+            <button
+              type="button"
+              onClick={() => setPubSubTab('list')}
+              className={`py-2 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${pubSubTab === 'list'
+                ? 'bg-[#D4AF37] text-black shadow'
+                : 'text-slate-300 hover:text-white'
+                }`}
+            >
+              📚 Todas ({(siteConfig.publications || []).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPubSubTab('editor')}
+              className={`py-2 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${pubSubTab === 'editor'
+                ? 'bg-[#D4AF37] text-black shadow'
+                : 'text-slate-300 hover:text-white'
+                }`}
+            >
+              ✏️ Editar Ativa
+            </button>
+            <button
+              type="button"
+              onClick={() => setPubSubTab('header')}
+              className={`py-2 px-2 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${pubSubTab === 'header'
+                ? 'bg-[#D4AF37] text-black shadow'
+                : 'text-slate-300 hover:text-white'
+                }`}
+            >
+              🏛️ Texto da Página
+            </button>
+          </div>
+
+          {/* ABA 3: CABEÇALHO & 3 PARÁGRAFOS ABAIXO DO TÍTULO PUBLICAÇÕES JURÍDICAS (Item 125) */}
+          {pubSubTab === 'header' && (
           <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3">
             <span className="text-xs font-bold text-[#E5C158] uppercase block">
               Cabeçalho & Texto Abaixo do Título "Publicações Jurídicas" (Item 125)
@@ -4161,8 +4237,10 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
               })}
             />
           </div>
+          )}
 
-          {/* LISTA COMPLETA INDEXADA DE TODAS AS PUBLICAÇÕES ANTES DO EDITOR (Item 127) */}
+          {/* ABA 1: LISTA COMPLETA INDEXADA DE TODAS AS PUBLICAÇÕES (Item 127) */}
+          {pubSubTab === 'list' && (
           <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/45 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-[#F6E27A] uppercase">
@@ -4170,7 +4248,10 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
               </span>
               <button
                 type="button"
-                onClick={() => setShowAllPubsExpanded(!showAllPubsExpanded)}
+                onClick={() => {
+                  setShowAllPubsExpanded(!showAllPubsExpanded);
+                  setPubSubTab('editor');
+                }}
                 className="text-[10px] px-2 py-1 rounded bg-[#071122] border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
               >
                 {showAllPubsExpanded ? 'Mostrar Apenas Selecionada' : 'Expandir Todas'}
@@ -4194,7 +4275,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                 <option value="noticia">Notícias Jurídicas</option>
               </select>
             </div>
-            <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+            <div className="max-h-[420px] overflow-y-auto space-y-1.5 pr-1">
               {(siteConfig.publications || [])
                 .map((p, origIdx) => ({ p, origIdx }))
                 .filter(({ p }) => {
@@ -4220,7 +4301,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                           </span>
                           <span className="text-slate-400 tabular-nums">{p.date}</span>
                         </div>
-                        <p className="font-semibold truncate mt-0.5">{p.title || 'Sem título'}</p>
+                        <p className="font-semibold truncate mt-0.5">{p.title || 'Rascunho sem título (clique Editar)'}</p>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <button
@@ -4228,6 +4309,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                           onClick={() => {
                             setEditingPubId(p.id || String(origIdx));
                             setShowAllPubsExpanded(false);
+                            setPubSubTab('editor');
                           }}
                           className="px-2 py-1 rounded bg-[#D4AF37]/20 border border-[#D4AF37]/60 text-[#F6E27A] hover:bg-[#D4AF37] hover:text-black font-bold text-[10px] cursor-pointer"
                         >
@@ -4246,9 +4328,23 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                 })}
             </div>
           </div>
+          )}
 
-          {/* LISTA DOS EDITORES DAS PUBLICAÇÕES SELECIONADAS */}
-          <div className="space-y-3 max-h-[560px] overflow-y-auto pr-1">
+          {/* ABA 2: EDITOR IMEDIATO DA PUBLICAÇÃO SELECIONADA / RECÉM-CRIADA */}
+          {pubSubTab === 'editor' && (
+          <div className="space-y-3 pr-1">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setPubSubTab('list')}
+                className="text-[11px] font-bold text-[#F6E27A] hover:underline cursor-pointer"
+              >
+                ← Voltar para Todas as Publicações
+              </button>
+              <span className="text-[10px] text-emerald-400 font-semibold">
+                Salvamento automático ativo
+              </span>
+            </div>
             {(siteConfig.publications || [])
               .map((pub, idx) => ({ pub, idx }))
               .filter(({ pub, idx }) => {
@@ -4300,6 +4396,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                     <span>🏷️ TÍTULO DO ARTIGO OU NOTÍCIA (Obrigatório)</span>
                   </label>
                   <input
+                    id={!showAllPubsExpanded ? 'drawer-pub-title-input' : undefined}
                     type="text"
                     value={pub.title}
                     onChange={(e) => {
@@ -4307,7 +4404,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                       updated[idx] = { ...updated[idx], title: e.target.value };
                       updateSiteConfig({ publications: updated });
                     }}
-                    placeholder="Digite o título da publicação (Ex: A Nova Disciplina do ITCMD)"
+                    placeholder="Digite aqui o título da notícia ou artigo..."
                     className="w-full px-2.5 py-2 rounded bg-[#071122] border border-[#D4AF37]/50 text-white text-xs font-bold font-cinzel focus:border-[#F6E27A] focus:outline-none"
                   />
                 </div>
@@ -4337,7 +4434,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                         updated[idx] = { ...updated[idx], date: e.target.value };
                         updateSiteConfig({ publications: updated });
                       }}
-                      placeholder="Ex: 13/11/2026"
+                      placeholder="Ex: 10/12/2026"
                       className="w-full px-2 py-1 rounded bg-[#050B14] border border-slate-700 text-white text-[11px]"
                     />
                   </div>
@@ -4352,6 +4449,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                     updated[idx] = { ...updated[idx], excerpt: val };
                     updateSiteConfig({ publications: updated });
                   }}
+                  placeholder="Digite aqui um breve resumo que aparece no card..."
                 />
 
                 <RichTextarea
@@ -4363,7 +4461,7 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                     updated[idx] = { ...updated[idx], content: val };
                     updateSiteConfig({ publications: updated });
                   }}
-                  placeholder="Escreva ou cole o conteúdo completo do artigo ou notícia jurídica..."
+                  placeholder="Escreva ou cole aqui o conteúdo completo do artigo ou notícia jurídica..."
                   hint="A assinatura oficial institucional é inserida automaticamente ao final do texto"
                 />
 
@@ -4403,57 +4501,6 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
                 </div>
               </div>
             ))}
-          </div>
-
-          {/* CABEÇALHO INSTITUCIONAL DA SEÇÃO PUBLICAÇÕES (COMPATIBILIDADE) */}
-          {false && (
-          <div className="p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3 pt-3">
-            <span className="text-xs font-bold text-[#E5C158] uppercase block">
-              Configurações do Cabeçalho da Página Publicações Jurídicas (Página 9)
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div>
-                <label className="block text-[10px] text-[#F6E27A] mb-0.5">Kicker Dourado</label>
-                <input
-                  type="text"
-                  value={siteConfig.publicationsSection?.goldKicker || 'PRODUÇÃO INTELECTUAL E CIENTÍFICA'}
-                  onChange={(e) => updateSiteConfig({
-                    publicationsSection: { ...(siteConfig.publicationsSection || {}), goldKicker: e.target.value }
-                  })}
-                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-[#F6E27A]"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] text-white mb-0.5">Título Branco</label>
-                <input
-                  type="text"
-                  value={siteConfig.publicationsSection?.titleWhite || 'PUBLICAÇÕES'}
-                  onChange={(e) => updateSiteConfig({
-                    publicationsSection: { ...(siteConfig.publicationsSection || {}), titleWhite: e.target.value }
-                  })}
-                  className="w-full p-2 rounded bg-[#071122] border border-slate-700 text-xs text-white font-bold"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] text-[#F6E27A] mb-0.5">Destaque Dourado</label>
-                <input
-                  type="text"
-                  value={siteConfig.publicationsSection?.titleGold || 'JURÍDICAS'}
-                  onChange={(e) => updateSiteConfig({
-                    publicationsSection: { ...(siteConfig.publicationsSection || {}), titleGold: e.target.value }
-                  })}
-                  className="w-full p-2 rounded bg-[#071122] border border-[#D4AF37]/50 text-xs text-[#F6E27A] font-bold"
-                />
-              </div>
-            </div>
-            <RichTextarea
-              label="Subtítulo / Introdução Institucional da Página"
-              rows={2}
-              value={siteConfig.publicationsSection?.subtitle || ''}
-              onChange={(val) => updateSiteConfig({
-                publicationsSection: { ...(siteConfig.publicationsSection || {}), subtitle: val }
-              })}
-            />
           </div>
           )}
         </div>

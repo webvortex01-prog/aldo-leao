@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ArrowLeft, 
-  ArrowRight, 
-  CheckCircle2, 
-  ShieldCheck, 
-  Scale, 
-  ChevronDown, 
-  PhoneCall, 
-  MessageSquare, 
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ShieldCheck,
+  Scale,
+  ChevronDown,
+  PhoneCall,
+  MessageSquare,
   AlertTriangle,
   FileText,
   UserCheck,
@@ -695,9 +695,8 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
                       {faq.q}
                     </span>
                     <ChevronDown
-                      className={`w-5 h-5 text-[#E5C158] shrink-0 transition-transform duration-300 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
+                      className={`w-5 h-5 text-[#E5C158] shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''
+                        }`}
                     />
                   </button>
                   {isOpen && (

@@ -1376,6 +1376,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
   const [pubTypeFilter, setPubTypeFilter] = useState<'todas' | 'artigo' | 'noticia'>('todas');
   const [editingPubId, setEditingPubId] = useState<string | null>(null);
   const [showAllPubsExpanded, setShowAllPubsExpanded] = useState(false);
+  const [pubSubTab, setPubSubTab] = useState<'list' | 'editor' | 'header'>('list');
 
   // Sincroniza caso o context inicial mude
   React.useEffect(() => {
@@ -1492,44 +1493,67 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
     }
   };
 
-  // Helper para adicionar publicação (Artigo ou Notícia) no TOPO com salvamento imediato
+  const isUntouchedPubDraft = (p: Publication) => {
+    const t = (p.title || '').trim();
+    const c = (p.content || '').replace(/<[^>]*>/g, '').trim();
+    const e = (p.excerpt || '').replace(/<[^>]*>/g, '').trim();
+    if (!t && !c && !e) return true;
+    const isDefaultTitle =
+      t === 'Nova Notícia Jurídica Estratégica' ||
+      t === 'Novo Artigo Jurídico · Dr. Aldo Leão';
+    const isDefaultContent =
+      !c || c.startsWith('Escreva ou cole aqui o conteúdo completo');
+    return isDefaultTitle && isDefaultContent;
+  };
+
+  // Helper para adicionar publicação (Artigo ou Notícia) no TOPO com foco imediato no campo de Título
   const handleAddPublication = (type: 'artigo' | 'noticia' = 'artigo') => {
     setActiveTab('publications');
     const isArtigo = type === 'artigo';
-    const now = new Date();
-    const formattedDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
-    const newId = `pub-${Date.now()}`;
-    const newPub: Publication = {
-      id: newId,
-      type,
-      title: isArtigo ? 'Novo Artigo Jurídico · Dr. Aldo Leão' : 'Nova Notícia Jurídica Estratégica',
-      area: 'Planejamento Patrimonial 4.0',
-      date: formattedDate,
-      readTime: '5 min de leitura',
-      slug: `${type}-${Date.now()}`,
-      excerpt: isArtigo
-        ? 'Resumo executivo do artigo jurídico para prévia nos cartões e leitura rápida.'
-        : 'Resumo da nova notícia com informações estratégicas para os clientes e empresas.',
-      content: isArtigo
-        ? 'Escreva ou cole aqui o conteúdo completo do artigo jurídico assinado pelo Dr. Aldo Leão. Este texto será exibido integralmente na página de leitura com a assinatura oficial ao final.'
-        : 'Escreva ou cole aqui o conteúdo completo da notícia jurídica com os desdobramentos legais e análise estratégica.'
-    };
-    const updated = [newPub, ...(formData.publications || [])];
-    const newFormData = {
-      ...formData,
-      publications: updated
-    };
-    setFormData(newFormData);
-    updateSiteConfig(newFormData);
-    setEditingPubId(newId);
+    const currentList = formData.publications || [];
+    const existingDraft = currentList.find((p) => p.type === type && isUntouchedPubDraft(p));
+
+    let targetId: string;
+    if (existingDraft) {
+      targetId = existingDraft.id;
+    } else {
+      const now = new Date();
+      const formattedDate = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      targetId = `pub-${Date.now()}`;
+      const newPub: Publication = {
+        id: targetId,
+        type,
+        title: '',
+        area: 'Planejamento Patrimonial 4.0',
+        date: formattedDate,
+        readTime: '5 min de leitura',
+        slug: `${type}-${Date.now()}`,
+        excerpt: '',
+        content: ''
+      };
+      const updated = [newPub, ...currentList];
+      const newFormData = {
+        ...formData,
+        publications: updated
+      };
+      setFormData(newFormData);
+      updateSiteConfig(newFormData);
+    }
+
+    setEditingPubId(targetId);
+    setPubSubTab('editor');
     setShowAllPubsExpanded(false);
-    showNotification(isArtigo ? '✨ Novo Artigo Jurídico adicionado no topo da lista e salvo!' : '✨ Nova Notícia Jurídica adicionada no topo da lista e salva!');
+    showNotification(isArtigo ? '✨ Novo Artigo pronto abaixo para digitar o título e o texto!' : '✨ Nova Notícia pronta abaixo para digitar o título e o texto!');
     setTimeout(() => {
-      const el = document.getElementById(`pub-item-${newId}`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const titleInput = document.getElementById(`pub-title-${targetId}`);
+      if (titleInput) {
+        titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        (titleInput as HTMLInputElement).focus();
+      } else {
+        const el = document.getElementById(`pub-item-${targetId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-    }, 150);
+    }, 100);
   };
 
   const handleRemovePublication = (index: number) => {
@@ -7274,32 +7298,43 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
               </div>
             </div>
 
-            {/* Atalhos Rápidos da Aba 10 */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/40 shadow-inner">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] text-[#F6E27A] font-bold uppercase tracking-wider">Acesso Rápido:</span>
-                <a
-                  href="#publicacoes-cadastradas"
-                  className="px-3 py-1.5 rounded-lg bg-[#D4AF37]/20 border border-[#D4AF37] text-white text-xs font-semibold hover:bg-[#D4AF37]/30 transition-colors"
-                >
-                  📚 Gerenciar Artigos e Notícias ({formData.publications?.length || 0})
-                </a>
-                <a
-                  href="#cabecalho-secao-publicacoes"
-                  className="px-3 py-1.5 rounded-lg bg-[#071122] border border-slate-700 text-slate-300 text-xs hover:text-white hover:border-[#D4AF37]/50 transition-colors"
-                >
-                  🏛️ Cabeçalho & Parágrafos da Seção
-                </a>
-                <a
-                  href="#assinatura-artigos"
-                  className="px-3 py-1.5 rounded-lg bg-[#071122] border border-slate-700 text-slate-300 text-xs hover:text-white hover:border-[#D4AF37]/50 transition-colors"
-                >
-                  ✍️ Assinatura Automática
-                </a>
-              </div>
+            {/* Sub-abas Limpas da Aba Publicações (Abre editor direto no topo sem rolar) */}
+            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-[#050B14] border border-[#D4AF37]/40">
+              <button
+                type="button"
+                onClick={() => setPubSubTab('list')}
+                className={`flex-1 min-w-[160px] px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${pubSubTab === 'list'
+                  ? 'bg-[#D4AF37] text-black shadow'
+                  : 'text-slate-300 hover:text-white'
+                  }`}
+              >
+                📚 Todas as Publicações ({formData.publications?.length || 0})
+              </button>
+              <button
+                type="button"
+                onClick={() => setPubSubTab('editor')}
+                className={`flex-1 min-w-[160px] px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${pubSubTab === 'editor'
+                  ? 'bg-[#D4AF37] text-black shadow'
+                  : 'text-slate-300 hover:text-white'
+                  }`}
+              >
+                ✏️ Editor da Publicação Ativa
+              </button>
+              <button
+                type="button"
+                onClick={() => setPubSubTab('header')}
+                className={`flex-1 min-w-[160px] px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${pubSubTab === 'header'
+                  ? 'bg-[#D4AF37] text-black shadow'
+                  : 'text-slate-300 hover:text-white'
+                  }`}
+              >
+                🏛️ Cabeçalho & Assinatura
+              </button>
             </div>
 
             {/* Cabeçalho da Seção Publicações Jurídicas */}
+            {pubSubTab === 'header' && (
+            <>
             <div id="cabecalho-secao-publicacoes" className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/35 space-y-3">
               <span className="text-xs font-bold text-[#E5C158] uppercase tracking-wider block">
                 Cabeçalho & 3 Parágrafos Oficiais da Seção (Página 9)
@@ -7751,9 +7786,14 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 />
               </div>
             </div>
+            </>
+            )}
 
             {/* LISTA DE PUBLICAÇÕES (ARTIGOS E NOTÍCIAS) */}
+            {pubSubTab !== 'header' && (
             <div id="publicacoes-cadastradas" className="space-y-4">
+              {pubSubTab === 'list' && (
+              <>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/40 shadow-lg">
                 <div>
                   <h4 className="text-xs uppercase tracking-wider font-bold text-[#F6E27A] flex items-center gap-2">
@@ -7802,7 +7842,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                 </div>
               </div>
 
-              {/* ÍNDICE COMPLETO ANTES DOS EDITORES PARA SELECIONAR OU EXCLUIR QUALQUER ARTIGO/NOTÍCIA (Item 127) */}
+              {/* ÍNDICE COMPLETO PARA SELECIONAR OU EXCLUIR QUALQUER ARTIGO/NOTÍCIA (Item 127) */}
               <div className="p-4 rounded-xl bg-[#050B14] border border-[#D4AF37]/45 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#F6E27A] uppercase tracking-wider">
@@ -7810,7 +7850,10 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   </span>
                   <button
                     type="button"
-                    onClick={() => setShowAllPubsExpanded(!showAllPubsExpanded)}
+                    onClick={() => {
+                      setShowAllPubsExpanded(!showAllPubsExpanded);
+                      setPubSubTab('editor');
+                    }}
                     className="text-[11px] px-2.5 py-1 rounded-lg bg-[#071122] border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
                   >
                     {showAllPubsExpanded ? 'Mostrar Apenas Selecionada' : 'Expandir Todas as Publicações'}
@@ -7834,7 +7877,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                     <option value="noticia">Notícias Jurídicas</option>
                   </select>
                 </div>
-                <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
+                <div className="max-h-96 overflow-y-auto space-y-1.5 pr-1">
                   {(formData.publications || [])
                     .map((p, origIdx) => ({ p, origIdx }))
                     .filter(({ p }) => {
@@ -7860,7 +7903,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                               </span>
                               <span className="text-slate-400 tabular-nums">{p.date}</span>
                             </div>
-                            <p className="font-semibold truncate">{p.title || 'Sem título'}</p>
+                            <p className="font-semibold truncate">{p.title || 'Rascunho sem título (clique Editar)'}</p>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
@@ -7868,6 +7911,7 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                               onClick={() => {
                                 setEditingPubId(p.id || String(origIdx));
                                 setShowAllPubsExpanded(false);
+                                setPubSubTab('editor');
                               }}
                               className="px-2.5 py-1 rounded bg-[#D4AF37]/20 border border-[#D4AF37]/60 text-[#F6E27A] hover:bg-[#D4AF37] hover:text-black font-bold text-[11px] cursor-pointer"
                             >
@@ -7886,7 +7930,20 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                     })}
                 </div>
               </div>
+              </>
+              )}
 
+              {pubSubTab === 'editor' && (
+              <>
+              <div className="flex items-center justify-between pb-1">
+                <button
+                  type="button"
+                  onClick={() => setPubSubTab('list')}
+                  className="text-xs font-bold text-[#F6E27A] hover:underline cursor-pointer"
+                >
+                  ← Voltar para Todas as Publicações
+                </button>
+              </div>
               {(formData.publications || [])
                 .map((pub, idx) => ({ pub, idx }))
                 .filter(({ pub, idx }) => {
@@ -8165,7 +8222,10 @@ export const CmsEditor: React.FC<CmsEditorProps> = ({ onSwitchToCanvasMode }) =>
                   </div>
                 </div>
               ))}
+              </>
+              )}
             </div>
+            )}
           </div>
         )}
 

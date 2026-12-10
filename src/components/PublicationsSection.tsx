@@ -22,14 +22,32 @@ export const PublicationsSection: React.FC = () => {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
 
-  const artigosCount = useMemo(() => publications.filter((p) => p.type === 'artigo').length, [publications]);
-  const noticiasCount = useMemo(() => publications.filter((p) => p.type === 'noticia').length, [publications]);
+  const isUnmodifiedPlaceholder = (item: Publication) => {
+    const t = (item.title || '').trim();
+    const c = (item.content || '').replace(/<[^>]*>/g, '').trim();
+    const e = (item.excerpt || '').replace(/<[^>]*>/g, '').trim();
+    if (!t && !c && !e) return true;
+    const isDefaultTitle =
+      t === 'Nova Notícia Jurídica Estratégica' ||
+      t === 'Novo Artigo Jurídico · Dr. Aldo Leão';
+    const isDefaultContent =
+      !c || c.startsWith('Escreva ou cole aqui o conteúdo completo');
+    return isDefaultTitle && isDefaultContent;
+  };
+
+  const visiblePublications = useMemo(
+    () => publications.filter((p) => !isUnmodifiedPlaceholder(p)),
+    [publications]
+  );
+
+  const artigosCount = useMemo(() => visiblePublications.filter((p) => p.type === 'artigo').length, [visiblePublications]);
+  const noticiasCount = useMemo(() => visiblePublications.filter((p) => p.type === 'noticia').length, [visiblePublications]);
 
   const filteredPublications = useMemo(() => {
     const raw = searchTerm.trim();
     const tokens = raw ? normalize(raw).split(/\s+/).filter(Boolean) : [];
 
-    return publications
+    return visiblePublications
       .filter((item) => {
         let matchesSearch = true;
         if (tokens.length > 0) {
@@ -61,11 +79,11 @@ export const PublicationsSection: React.FC = () => {
         return matchesSearch && matchesType && matchesArea;
       })
       .sort((a, b) => parsePublicationDate(b.date, b.id) - parsePublicationDate(a.date, a.id));
-  }, [publications, searchTerm, typeFilter, areaFilter]);
+  }, [visiblePublications, searchTerm, typeFilter, areaFilter]);
 
   const availableAreas = useMemo(() => {
     const set = new Set<string>();
-    publications.forEach((p) => {
+    visiblePublications.forEach((p) => {
       if (p.area) set.add(p.area);
     });
     return Array.from(set).sort();
@@ -175,7 +193,7 @@ export const PublicationsSection: React.FC = () => {
               }}
               className="px-3.5 py-2.5 rounded-lg bg-[#050B14] border border-slate-700 text-xs text-slate-200 focus:outline-none focus:border-[#D4AF37]"
             >
-              <option value="todas">Todas as Publicações ({publications.length})</option>
+              <option value="todas">Todas as Publicações ({visiblePublications.length})</option>
               <option value="artigo">Artigos Jurídicos ({artigosCount})</option>
               <option value="noticia">Notícias Jurídicas ({noticiasCount})</option>
             </select>
