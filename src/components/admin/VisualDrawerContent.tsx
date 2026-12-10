@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   Edit3,
@@ -51,12 +51,16 @@ interface VisualDrawerContentProps {
   activeSection: EditableSectionKey;
   setActiveSection: (key: EditableSectionKey | null) => void;
   onSwitchToFormMode: () => void;
+  quickCreatePub?: { type: 'artigo' | 'noticia'; nonce: number } | null;
+  onQuickCreateHandled?: () => void;
 }
 
 export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
   activeSection,
   setActiveSection,
-  onSwitchToFormMode
+  onSwitchToFormMode,
+  quickCreatePub,
+  onQuickCreateHandled
 }) => {
   const { siteConfig, updateSiteConfig } = useSite();
   const [holdingSubTab, setHoldingSubTab] = useState<'section' | 'landing'>('section');
@@ -220,6 +224,13 @@ export const VisualDrawerContent: React.FC<VisualDrawerContentProps> = ({
       }
     }, 90);
   };
+
+  useEffect(() => {
+    if (quickCreatePub && activeSection === 'publications') {
+      handleAddPublication(quickCreatePub.type);
+      onQuickCreateHandled?.();
+    }
+  }, [quickCreatePub?.nonce, activeSection]);
 
   const handleRemovePublication = (index: number) => {
     const pub = (siteConfig.publications || [])[index];

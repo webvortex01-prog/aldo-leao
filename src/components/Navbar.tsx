@@ -8,11 +8,13 @@ interface NavbarProps {
   onOpenAdmin?: () => void;
   onOpenTutorial?: () => void;
   onOpenLandingPage?: () => void;
+  isEditorPreview?: boolean;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenConsultation,
   onOpenAdmin,
+  isEditorPreview = false,
 }) => {
   const { siteConfig } = useSite();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -42,7 +44,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-[#D4AF37]/25 bg-[#050B14]/95 backdrop-blur-md shadow-xl transition-all duration-300">
+      <header className={`${isEditorPreview ? 'relative z-20' : 'fixed top-0 left-0 right-0 z-50'} w-full border-b border-[#D4AF37]/25 bg-[#050B14]/95 backdrop-blur-md shadow-xl transition-all duration-300`}>
         <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-5 h-16 sm:h-20 flex items-center justify-between gap-1.5 sm:gap-2.5">
           {/* Zone 1: Identidade Visual com Imagem do Logo Oficial Inteiro (Sem Cortes) e Texto em Negrito (Itens 1 e II) */}
           <a
@@ -156,7 +158,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         )}
       </header>
       {/* Spacer to prevent fixed header from overlapping the content */}
-      <div className="h-16 sm:h-20 w-full shrink-0" aria-hidden="true" />
+      {!isEditorPreview && <div className="h-16 sm:h-20 w-full shrink-0" aria-hidden="true" />}
     </>
   );
 };

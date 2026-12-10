@@ -23,12 +23,14 @@ interface HoldingLandingPageProps {
   onBackToSite: () => void;
   onOpenAdmin?: () => void;
   onOpenConsultation?: () => void;
+  isEditorPreview?: boolean;
 }
 
 export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
   onBackToSite,
   onOpenAdmin,
-  onOpenConsultation
+  onOpenConsultation,
+  isEditorPreview = false
 }) => {
   const { siteConfig } = useSite();
   const { contact } = siteConfig;
@@ -174,7 +176,7 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
   return (
     <div className="min-h-screen bg-[#050B14] text-slate-100 flex flex-col font-sans-body selection:bg-[#D4AF37]/30 selection:text-[#F6E27A]">
       {/* 1. Top Bar / Cabeçalho da Landing Page conforme Item 63, Item XIV e Item i */}
-      <header className="fixed top-0 left-0 right-0 z-50 w-full border-b border-[#D4AF37]/20 bg-[#050B14]/95 backdrop-blur-md shadow-xl">
+      <header className={`${isEditorPreview ? 'relative z-20' : 'fixed top-0 left-0 right-0 z-50'} w-full border-b border-[#D4AF37]/20 bg-[#050B14]/95 backdrop-blur-md shadow-xl`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           {/* Esquerda: Botão Voltar (Editável no CMS - Item 134) */}
           <div className="flex items-center gap-3">
@@ -201,7 +203,7 @@ export const HoldingLandingPage: React.FC<HoldingLandingPageProps> = ({
         </div>
       </header>
       {/* Spacer for fixed header */}
-      <div className="h-20 w-full shrink-0" aria-hidden="true" />
+      {!isEditorPreview && <div className="h-20 w-full shrink-0" aria-hidden="true" />}
 
       {/* 2. Hero Section da Landing Page (Item 63, XIV e Item i) */}
       <section className="relative py-14 md:py-20 overflow-hidden border-b border-[#D4AF37]/20">

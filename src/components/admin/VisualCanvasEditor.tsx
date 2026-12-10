@@ -69,6 +69,13 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
   const [activePage, setActivePage] = useState<'home' | 'gestao-juridica' | 'holding-landing' | 'academia'>('home');
   const [holdingTab, setHoldingTab] = useState<'section' | 'landing'>('section');
   const [saveToast, setSaveToast] = useState(false);
+  const [quickCreatePub, setQuickCreatePub] = useState<{ type: 'artigo' | 'noticia'; nonce: number } | null>(null);
+
+  const handleQuickPublish = (type: 'artigo' | 'noticia') => {
+    setActivePage('home');
+    setActiveSection('publications');
+    setQuickCreatePub({ type, nonce: Date.now() });
+  };
 
   // Helper para salvar com feedback
   const handleSave = () => {
@@ -117,7 +124,8 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
   const renderSectionWrapper = (
     key: EditableSectionKey,
     title: string,
-    children: React.ReactNode
+    children: React.ReactNode,
+    extraActions?: React.ReactNode
   ) => {
     const isSelected = activeSection === key;
 
@@ -134,7 +142,8 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
         }`}
       >
         {/* Badge flutuante de edição no topo direito da seção */}
-        <div className="absolute top-4 right-4 z-30 flex items-center gap-2 opacity-90 group-hover:opacity-100 transition-opacity">
+        <div className="absolute top-4 right-4 z-30 flex flex-wrap items-center justify-end gap-2 opacity-95 group-hover:opacity-100 transition-opacity">
+          {extraActions}
           <button
             onClick={() => setActiveSection(key)}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-xl transition-all ${
@@ -179,7 +188,7 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
       {/* ============================================================== */}
       {/* BARRA SUPERIOR FIXA - TOOLBAR ESTILO CANVA                     */}
       {/* ============================================================== */}
-      <header className="sticky top-0 z-50 bg-[#071122]/98 border-b border-[#D4AF37]/40 backdrop-blur-md shadow-2xl">
+      <header className="sticky top-0 z-[80] bg-[#071122]/98 border-b border-[#D4AF37]/40 backdrop-blur-md shadow-2xl">
         <div className="max-w-[1700px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
           
           {/* Lado Esquerdo: Identidade do Modo Canva */}
@@ -323,8 +332,28 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
             </button>
           </div>
 
-          {/* Lado Direito: Ações Principais (Salvar, Abas, Voltar) */}
-          <div className="flex items-center gap-2">
+          {/* Lado Direito: Ações Principais (Atalho Publicar, Salvar, Abas, Voltar) */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Atalhos Rápidos de Publicação logo no Topo do Editor */}
+            <button
+              type="button"
+              onClick={() => handleQuickPublish('artigo')}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-black bg-gradient-to-r from-[#F6E27A] to-[#D4AF37] hover:brightness-110 transition-all shadow-md flex items-center gap-1 cursor-pointer"
+              title="Criar novo Artigo Jurídico agora mesmo"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Novo Artigo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickPublish('noticia')}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#F6E27A] border border-[#D4AF37] bg-[#050B14] hover:bg-[#0E1F3D] transition-all shadow-md flex items-center gap-1 cursor-pointer"
+              title="Criar nova Notícia Jurídica agora mesmo"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Nova Notícia</span>
+            </button>
+
             {/* Alternar para modo formulário por abas */}
             <button
               onClick={onSwitchToFormMode}
@@ -387,6 +416,7 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
               {/* Navbar */}
               {renderSectionWrapper('navbar', 'Identidade & Topo', (
                 <Navbar 
+                  isEditorPreview={true}
                   onOpenConsultation={() => setActiveSection('contact')}
                   onOpenAdmin={() => {}}
                   onOpenTutorial={() => {}}
@@ -395,12 +425,38 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
               ))}
 
               {/* Hero Slider */}
-              {renderSectionWrapper('hero', 'Hero Slider (Slides 1 e 2)', (
-                <HeroSlider 
-                  onOpenConsultation={() => setActiveSection('consultation')}
-                  onGoToLandingPage={() => setActivePage('holding-landing')}
-                />
-              ))}
+              {renderSectionWrapper(
+                'hero',
+                'Hero Slider (Slides 1 e 2)',
+                (
+                  <HeroSlider 
+                    onOpenConsultation={() => setActiveSection('consultation')}
+                    onGoToLandingPage={() => setActivePage('holding-landing')}
+                  />
+                ),
+                (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickPublish('artigo')}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider text-black bg-gradient-to-r from-[#F6E27A] to-[#D4AF37] hover:brightness-110 shadow-xl flex items-center gap-1.5 cursor-pointer"
+                      title="Atalho rápido para publicar novo Artigo Jurídico"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>+ Novo Artigo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleQuickPublish('noticia')}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider text-[#F6E27A] bg-[#071122]/95 border border-[#D4AF37]/80 hover:bg-[#D4AF37] hover:text-black shadow-xl flex items-center gap-1.5 cursor-pointer backdrop-blur-md"
+                      title="Atalho rápido para publicar nova Notícia Jurídica"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>+ Nova Notícia</span>
+                    </button>
+                  </>
+                )
+              )}
 
               {/* Presença Nacional Digital */}
               {renderSectionWrapper('digital_presence', 'Presença Nacional Digital', (
@@ -506,6 +562,7 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
             <div className="bg-[#050B14] text-slate-100 flex flex-col font-sans-body w-full">
               {renderSectionWrapper('landing_holding', 'Landing Page Holding Familiar (/1208/)', (
                 <HoldingLandingPage 
+                  isEditorPreview={true}
                   onBackToSite={() => setActivePage('home')}
                   onOpenAdmin={() => {}}
                   onOpenConsultation={() => setActiveSection('consultation')}
@@ -534,7 +591,7 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
       {/* ============================================================== */}
       {activeSection && (
         <aside 
-          className="fixed inset-y-0 right-0 z-50 w-full sm:w-[560px] md:w-[660px] lg:w-[760px] bg-[#071122] border-l-2 border-[#D4AF37]/50 shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col backdrop-blur-xl animate-in slide-in-from-right duration-300"
+          className="fixed inset-y-0 right-0 z-[90] w-full sm:w-[560px] md:w-[660px] lg:w-[760px] bg-[#071122] border-l-2 border-[#D4AF37]/50 shadow-[0_0_60px_rgba(0,0,0,0.95)] flex flex-col backdrop-blur-xl animate-in slide-in-from-right duration-300"
         >
           {/* Topo do Drawer */}
           <div className="p-4 sm:p-5 border-b border-[#D4AF37]/30 bg-[#050B14] flex items-center justify-between gap-4">
@@ -568,6 +625,8 @@ export const VisualCanvasEditor: React.FC<VisualCanvasEditorProps> = ({
               activeSection={activeSection}
               setActiveSection={setActiveSection}
               onSwitchToFormMode={onSwitchToFormMode}
+              quickCreatePub={quickCreatePub}
+              onQuickCreateHandled={() => setQuickCreatePub(null)}
             />
           </div>
 
