@@ -1166,6 +1166,29 @@ const parsePublicationDateTs = (dateStr?: string, fallbackId?: string): number =
   return parsePublicationDate(dateStr, fallbackId);
 };
 
+const stripHtmlText = (raw?: string): string =>
+  (raw || '').replace(/<[^>]*>/g, '').trim();
+
+const isLegacyBlankPlaceholderPub = (p?: Publication | null): boolean => {
+  if (!p) return false;
+  const title = (p.title || '').trim();
+  const isLegacyTitle =
+    title === 'Nova Notícia Jurídica Estratégica' ||
+    title === 'Novo Artigo Jurídico · Dr. Aldo Leão';
+  if (!isLegacyTitle) return false;
+  const contentText = stripHtmlText(p.content);
+  return !contentText || contentText.startsWith('Escreva ou cole aqui o conteúdo completo');
+};
+
+const isUntouchedBlankDraftPub = (p?: Publication | null): boolean => {
+  if (!p) return true;
+  if (isLegacyBlankPlaceholderPub(p)) return true;
+  const title = (p.title || '').trim();
+  const contentText = stripHtmlText(p.content);
+  const excerptText = stripHtmlText(p.excerpt);
+  return !title && !contentText && !excerptText;
+};
+
 const normalizeContactConfig = (rawContact: any) => {
   const c = { ...DEFAULT_CONFIG.contact, ...(rawContact || {}) };
   if (!c.boxVirtualText) {
@@ -1358,8 +1381,20 @@ const repairSiteConfig = (cfg: SiteConfig): SiteConfig => {
       // Ignora erro em ambientes sem localStorage
     }
 
-    // Filtra para nunca restaurar publicações excluídas pelo usuário
-    next.publications = next.publications.filter(p => !deletedPubIds.includes(p.id));
+    // Filtra para nunca restaurar publicações excluídas pelo usuário e remove rascunhos legados em branco
+    next.publications = next.publications.filter(
+      (p) => !deletedPubIds.includes(p.id) && !isLegacyBlankPlaceholderPub(p)
+    );
+
+    // Deduplica rascunhos vazios mantendo no máximo 1 por tipo ('artigo' / 'noticia')
+    const seenBlankTypes = new Set<string>();
+    next.publications = next.publications.filter((p) => {
+      if (!isUntouchedBlankDraftPub(p)) return true;
+      const t = p.type || 'artigo';
+      if (seenBlankTypes.has(t)) return false;
+      seenBlankTypes.add(t);
+      return true;
+    });
 
     // Se o artigo "Custo do Inventário" estiver na lista (e não excluído), garante a tabela comparativa
     next.publications = next.publications.map((pub) => {
@@ -1710,7 +1745,7 @@ export const SiteProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           const prevPubs = latestConfigRef.current?.publications || [];
           const rescuedLocalPubs = prevPubs.filter((p) => {
-            if (!p) return false;
+            if (!p || isUntouchedBlankDraftPub(p)) return false;
             const titleKey = (p.title || '').trim().toLowerCase();
             if (p.id && cloudPubIds.has(p.id)) return false;
             if (titleKey && cloudPubTitles.has(titleKey)) return false;
